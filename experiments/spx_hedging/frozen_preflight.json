@@ -1,0 +1,217 @@
+{
+  "raw_option_rows": 46696645,
+  "spot_dates": 4444,
+  "spot_first": "2008-01-02",
+  "spot_last": "2025-08-29",
+  "missing_exchange_sessions": [],
+  "regular_session_calendar_overrides": {
+    "2025-01-09": "https://cdn.cboe.com/resources/schedule_update/2025/Cboe-to-Observe-National-Day-of-Mourning-on-Thursday-January-9-2025.pdf"
+  },
+  "next_session_calendar": "XNYS checked against SPX closes",
+  "split_boundary": "2018-01-01",
+  "security_id": 108105,
+  "candidate_filter": {
+    "type": "European PM-settled SPX call",
+    "contract_size": 100,
+    "dte_calendar": [
+      20,
+      40
+    ],
+    "abs_log_strike_over_spot_max": 0.02,
+    "positive_implied_volatility": true,
+    "delta_range": "(0,1]",
+    "entry_min_bid": 0.1,
+    "entry_relative_spread_max": 0.3,
+    "exit_min_bid": 0.05,
+    "exit_relative_spread_max": 0.5,
+    "order": [
+      "absolute_dte_minus_30",
+      "abs_log_strike_over_spot",
+      "relative_spread",
+      "optionid"
+    ],
+    "same_optionid_exdate_strike_next_exchange_session": true,
+    "replace_contract_if_next_mark_invalid": false
+  },
+  "periods": {
+    "early_history": {
+      "possible": 1258,
+      "matched": 394,
+      "first": "2008-02-20",
+      "last": "2012-12-28",
+      "next_spot_date_last": "2012-12-31",
+      "status_counts": [
+        {
+          "outcome": "matched",
+          "len": 394
+        },
+        {
+          "outcome": "no_opening_candidate",
+          "len": 864
+        }
+      ],
+      "nominal_95_tail_mass_days": 19.7,
+      "matched_dates_both_spreads_le_10pct": 295,
+      "dte": {
+        "min": 20,
+        "median": 29,
+        "max": 40
+      },
+      "abs_log_moneyness": {
+        "min": 0.000006849338525258228,
+        "median": 0.002076564851995642,
+        "max": 0.016872579254927442
+      },
+      "relative_spread_entry": {
+        "min": 0.011806375442739079,
+        "median": 0.0642444410050044,
+        "max": 0.22425629290617857
+      },
+      "relative_spread_exit": {
+        "min": 0.011235955056179737,
+        "median": 0.0639661756683034,
+        "max": 0.28169014084507044
+      }
+    },
+    "development": {
+      "possible": 1258,
+      "matched": 1258,
+      "first": "2013-01-02",
+      "last": "2017-12-28",
+      "next_spot_date_last": "2017-12-29",
+      "status_counts": [
+        {
+          "outcome": "matched",
+          "len": 1258
+        }
+      ],
+      "nominal_95_tail_mass_days": 62.9,
+      "matched_dates_both_spreads_le_10pct": 1250,
+      "dte": {
+        "min": 23,
+        "median": 30,
+        "max": 37
+      },
+      "abs_log_moneyness": {
+        "min": 0,
+        "median": 0.0006453108478418339,
+        "max": 0.0032229885076219887
+      },
+      "relative_spread_entry": {
+        "min": 0.007168458781361982,
+        "median": 0.027777777777777804,
+        "max": 0.24024024024024015
+      },
+      "relative_spread_exit": {
+        "min": 0,
+        "median": 0.028513238289205677,
+        "max": 0.1646341463414634
+      }
+    },
+    "test": {
+      "possible": 1925,
+      "matched": 1925,
+      "first": "2018-01-02",
+      "last": "2025-08-28",
+      "next_spot_date_last": "2025-08-29",
+      "status_counts": [
+        {
+          "outcome": "matched",
+          "len": 1925
+        }
+      ],
+      "nominal_95_tail_mass_days": 96.25,
+      "matched_dates_both_spreads_le_10pct": 1915,
+      "dte": {
+        "min": 28,
+        "median": 30,
+        "max": 32
+      },
+      "abs_log_moneyness": {
+        "min": 0,
+        "median": 0.0003576413255554214,
+        "max": 0.0075900877856736725
+      },
+      "relative_spread_entry": {
+        "min": 0.0018761726078799516,
+        "median": 0.00823045267489712,
+        "max": 0.1957446808510639
+      },
+      "relative_spread_exit": {
+        "min": 0.0021929824561403824,
+        "median": 0.00868306801736626,
+        "max": 0.45517241379310336
+      }
+    },
+    "test_early": {
+      "possible": 1007,
+      "matched": 1007,
+      "first": "2018-01-02",
+      "last": "2021-12-30",
+      "next_spot_date_last": "2021-12-31",
+      "status_counts": [
+        {
+          "outcome": "matched",
+          "len": 1007
+        }
+      ],
+      "nominal_95_tail_mass_days": 50.35,
+      "matched_dates_both_spreads_le_10pct": 998,
+      "dte": {
+        "min": 28,
+        "median": 30,
+        "max": 32
+      },
+      "abs_log_moneyness": {
+        "min": 0,
+        "median": 0.0004058133382376018,
+        "max": 0.004675369197768958
+      },
+      "relative_spread_entry": {
+        "min": 0.003742981908920738,
+        "median": 0.011363636363636322,
+        "max": 0.1957446808510639
+      },
+      "relative_spread_exit": {
+        "min": 0.0031897926634768432,
+        "median": 0.01150747986191024,
+        "max": 0.45517241379310336
+      }
+    },
+    "test_late": {
+      "possible": 917,
+      "matched": 917,
+      "first": "2022-01-03",
+      "last": "2025-08-28",
+      "next_spot_date_last": "2025-08-29",
+      "status_counts": [
+        {
+          "outcome": "matched",
+          "len": 917
+        }
+      ],
+      "nominal_95_tail_mass_days": 45.85,
+      "matched_dates_both_spreads_le_10pct": 916,
+      "dte": {
+        "min": 28,
+        "median": 30,
+        "max": 32
+      },
+      "abs_log_moneyness": {
+        "min": 0,
+        "median": 0.00031914639918172703,
+        "max": 0.0075900877856736725
+      },
+      "relative_spread_entry": {
+        "min": 0.0018761726078799516,
+        "median": 0.006752194463200541,
+        "max": 0.08618606524365689
+      },
+      "relative_spread_exit": {
+        "min": 0.0021929824561403824,
+        "median": 0.006760019314340925,
+        "max": 0.13123359580052493
+      }
+    }
+  }
+}

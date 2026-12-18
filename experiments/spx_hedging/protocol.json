@@ -1,0 +1,44 @@
+{
+  "development_start": "2013-01-01",
+  "test_start": "2018-01-01",
+  "last_mark": "2025-08-29",
+  "late_test_start": "2022-01-01",
+  "security_id": 108105,
+  "contract_multiplier": 100,
+  "calendar_overrides": {
+    "2025-01-09": "https://cdn.cboe.com/resources/schedule_update/2025/Cboe-to-Observe-National-Day-of-Mourning-on-Thursday-January-9-2025.pdf"
+  },
+  "contract": {
+    "dte_min": 20,
+    "dte_target": 30,
+    "dte_max": 40,
+    "max_abs_log_moneyness": 0.02,
+    "entry_min_bid": 0.1,
+    "entry_max_spread": 0.3,
+    "exit_min_bid": 0.05,
+    "exit_max_spread": 0.5
+  },
+  "multipliers": [
+    0.8,
+    0.9,
+    1,
+    1.1,
+    1.2
+  ],
+  "anchor_multiplier": 1,
+  "es_level": "0.95",
+  "budgets_per_rule": [
+    100,
+    200,
+    400,
+    800
+  ],
+  "primary_n": 400,
+  "main_replicates": 10000,
+  "sensitivity_replicates": 5000,
+  "development_replicates": 1000,
+  "bootstrap_replicates": 2000,
+  "strict_spread": 0.1,
+  "hedge_cost_per_side_bp": 2,
+  "seed": 20261108
+}

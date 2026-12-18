@@ -1,0 +1,3877 @@
+\documentclass{article}
+
+\usepackage{iclr2027_conference,times}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{url}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem*{twocandidatecorollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\ES}{ES}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\KL}{KL}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Pp}{\mathbb{P}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\ind}{\mathrm{ind}}
+\newcommand{\sync}{\mathrm{sync}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\cE}{\mathcal{E}}
+
+\hypersetup{
+  pdftitle={When Shared Inputs Prevent Heavy Tails from Slowing Model Selection: A Minimax Separation},
+  pdfauthor={Tenghan Zhong},
+  colorlinks=true,
+  citecolor=blue,
+  linkcolor=blue,
+  urlcolor=blue
+}
+
+
+\title{When Shared Inputs Prevent Heavy Tails from Slowing Model Selection:\\ A Minimax Separation}
+
+\author{Tenghan Zhong\\
+University of Southern California\\
+\texttt{tenghanz@usc.edu}}
+
+\iclrfinalcopy
+
+\begin{document}
+
+\maketitle
+\lhead{Accepted at ICLR 2027}
+
+\begin{abstract}
+Selecting among models with similar performance can require many
+evaluations, especially when rare large losses affect their ranking.
+We study how evaluating models on common inputs changes the optimal
+rate of selection by Expected Shortfall (ES), the average loss over
+a fixed upper-tail fraction, and what remains achievable from
+independent evaluations.
+For $K$ candidates and one reference, we characterize model selection under
+synchronized evaluation on common inputs and independent evaluation, using the
+same marginal loss distributions and $n$ observations per model.
+The reference loss has a bounded $p$th moment, with $1<p<2$, while
+differences between candidate and reference losses on the same input
+have uniformly bounded $L^r$ norms, with $2\le r\le\infty$.
+Over this class with fixed moment bounds, we establish matching
+minimax rates for expected simple regret, defined as the expected ES
+gap between the selected candidate and the best candidate.
+The rates are $\sqrt{\log K/n}$ under synchronized evaluation and
+$(\log K/n)^{\gamma(p,r)}$ under independent evaluation, where
+$\gamma(p,r)=p(1-1/r)/(p+2-2p/r)<1/2$.
+The slower minimax rate under independent sampling persists with
+bounded loss differences, even when the reference distribution
+and all population quantiles at the ES level are known.
+In controlled experiments, we compare how many evaluations are
+needed to select the best model with the same accuracy.
+As models become closer in tail risk, this number grows faster
+with independent samples than with shared inputs.
+Comparisons on fixed distributions isolate the effect of sampling.
+On held-out medical claims, synchronization raises correct-selection
+probability from $0.144$ to $0.831$ at equal cost. We also find gains
+on language model benchmarks and in selecting SPX option hedges.
+These results guide evaluation design: coordinating inputs across
+models can reduce the budget needed to achieve a given expected
+ES gap from the best candidate.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:introduction}
+
+Model evaluations can use separately sampled questions from the
+same benchmark, or independently drawn simulation inputs.
+Once these loss records have been collected, reevaluating all models
+on a common sample may be impractical.
+When planning a new evaluation, however, we can choose between
+common inputs and a separate sample for each model.
+We ask whether this choice changes the optimal rate of tail-risk model
+selection at a fixed evaluation budget, and show that shared inputs can
+yield a faster rate than independent evaluation even when the two
+evaluation schemes use the same marginal loss distributions.
+
+Common random numbers and paired comparisons exploit shared inputs
+\citep{glasserman1992guidelines,chick2001new}, with selection
+guarantees for means and bounded scores
+\citep{saad2023covariance,lyu2026sysrs}.
+We characterize the statistical cost of losing that pairing.
+For absolute prediction error, a large outcome can make every
+model's loss large.
+If all predictions lie in a fixed bounded interval, however,
+their absolute errors on the same input differ by at most the
+width of that interval.
+To compare models in settings where a few large errors can be costly,
+we measure tail risk \mbox{by Expected Shortfall (ES)}, the average loss over
+the worst $1-\alpha$ fraction of inputs for a fixed $\alpha\in(0,1)$.
+Among $K$ candidates with losses $L_1,\ldots,L_K$, we seek the one
+with the smallest ES.
+
+To describe how candidate losses differ on the same input,
+we use a reference model with loss $L_0$.
+Subtracting its ES leaves the candidate ordering unchanged.
+We assume that $L_0$ has a bounded $p$th moment, with $1<p<2$,
+while the contrasts $L_j-L_0$ have uniformly bounded $L^r$ norms,
+with $2\le r\le\infty$.
+These conditions allow individual losses to have infinite variance,
+while differences on the same input have uniformly bounded
+second moments.
+
+Synchronized evaluation observes all models on the same $n$ inputs,
+whereas independent evaluation draws $n$ inputs separately for each
+model.
+We compare the two designs with the same marginal loss distributions
+and $(K+1)n$ loss evaluations, including those of the reference.
+Their performance is measured by simple regret, the ES gap between
+the selected candidate and the best candidate.
+Let $\mathfrak R_{\sync}(n,K)$ and $\mathfrak R_{\ind}(n,K)$ denote
+the corresponding minimax expected regrets over the same class.
+For any fixed positive moment bounds, $K\ge8$, and sufficiently
+large $n/\log K$, matching upper and lower bounds give
+\begin{equation}
+  \begin{aligned}
+    \mathfrak R_{\sync}(n,K)
+    &\asymp \sqrt{\frac{\log K}{n}},\\
+    \mathfrak R_{\ind}(n,K)
+    &\asymp
+    \left(\frac{\log K}{n}\right)^{\gamma(p,r)}.
+  \end{aligned}
+  \label{eq:intro-rates}
+\end{equation}
+Here $\gamma(p,r)=p(1-1/r)/(p+2-2p/r)<1/2$, and $\asymp$ denotes
+comparison up to positive constants depending only on the fixed
+class parameters.
+Thus, even without pairs, $\gamma(p,r)$ exceeds $(p-1)/p$, the exponent
+obtained from marginal moments alone; pairing raises it to $1/2$.
+
+The inputs contributing to ES can differ across models.
+To compare their tail risks, we use the Rockafellar--Uryasev (RU)
+representation, which expresses relative ES as the expected
+difference of scores evaluated at the respective population
+quantiles \citep{rockafellar2000optimization}.
+The contrast condition controls second moments of paired score
+differences under synchronized evaluation.
+Under independent evaluation, it controls the difference between
+the candidate and reference winsorization biases. The bound on this
+difference decays faster than the bounds obtained for individual biases
+from marginal moments alone. Balancing this relative bias against
+marginal sampling fluctuations yields the rate exponent $\gamma(p,r)$.
+We also control the population RU objective error from estimating the quantiles, allowing atoms and nonunique minimizers without a density condition at the ES threshold. Together, these bounds support sequential evaluation procedures that
+adaptively choose which candidates to evaluate and when to stop, while
+guaranteeing a prescribed probability of selecting the best candidate.
+
+Our experiments show that shared inputs increasingly reduce
+the evaluations needed for reliable selection as models become
+closer in tail risk.
+Comparisons on fixed distributions show gains from sharing inputs
+when both protocols select the candidate with the lowest empirical ES.
+On held-out medical claims, at equal evaluation cost,
+synchronization raises the probability of correct selection from
+$0.144$ to $0.831$ and reduces mean simple regret from $4.227$
+to $0.126$ in nominal dollars.
+Comparisons without replacement on medical claims, language model
+benchmarks, and SPX hedges show that sharing inputs can improve
+selection at equal evaluation budgets.
+When candidate losses have been collected separately,
+subtracting the empirical reference ES computed on each candidate's
+inputs can improve selection without new candidate evaluations.
+This adjustment lowers mean regret on the medical evaluation and one
+language model benchmark, but raises it on another.
+\looseness=-1
+
+\section{Two Evaluation Experiments}
+\label{sec:setup}
+
+Fix a tail level $\alpha\in(0,1)$ and write
+$\tau=1-\alpha$. For $x\in\R$, write $x_+:=\max\{x,0\}$.
+For integrable $Z$, ES has the
+Rockafellar--Uryasev (RU) representation
+\citep{rockafellar2000optimization,rockafellar2002conditional}
+\begin{equation}
+  \ES_\alpha(Z)
+  =\inf_{t\in\R}\left\{t+\frac{1}{\tau}\E[(Z-t)_+]\right\}.
+  \label{eq:es-definition}
+\end{equation}
+We evaluate $K$ candidate models, indexed by $[K]:=\{1,\ldots,K\}$,
+and one reference model, all fixed before evaluation.
+Let $L_j$ denote candidate $j$'s loss and $L_0$ the reference loss,
+with joint law $P$ for $(L_0,\ldots,L_K)$.
+For $j=0,\ldots,K$, let $\rho_j(P)$ denote model $j$'s ES.
+For $j\in[K]$, let $\theta_j(P)$ denote its ES minus the reference ES.
+We write $\rho_\star(P)$ for the smallest candidate ES and
+$\mathcal J^\star(P)$ for the set of candidate indices attaining it:
+\begin{equation}
+  \begin{aligned}
+  \rho_j(P)&=\ES_\alpha(L_j),
+  &\theta_j(P)&=\rho_j(P)-\rho_0(P),\\
+  \rho_\star(P)&=\min_{j\in[K]}\rho_j(P),
+  &\mathcal J^\star(P)&=\operatorname*{arg\,min}_{j\in[K]}\rho_j(P).
+  \end{aligned}
+  \label{eq:relative-es-target}
+\end{equation}
+When the best candidate is unique, denote its index by $j^\star(P)$.
+When $P$ is fixed, we suppress it from the notation.
+Since ES is nonlinear, in general $\theta_j\ne\ES_\alpha(L_j-L_0)$.
+Subtracting the reference ES leaves the candidate ordering unchanged.
+The reference need not minimize ES; its role is to define the
+loss contrasts below.
+
+\paragraph{Moment assumptions.}
+We impose the same moment bounds on the loss distributions
+in both experiments.
+Fix $1<p<2$ and $2\le r\le\infty$, with $1/\infty=0$.
+For $M_0,B>0$, let $\cP_{K,p,r}(M_0,B)$ be the class of joint
+laws of $(L_0,\ldots,L_K)$ satisfying
+\begin{align}
+  \E|L_0|^p &\le M_0,
+  \label{eq:reference-moment}\\
+  \max_{j\in[K]}\|L_j-L_0\|_{L^r} &\le B,
+  \label{eq:contrast-moment}
+\end{align}
+where~\eqref{eq:contrast-moment} uses the essential-supremum norm
+when $r=\infty$ and $\|X\|_{L^r}:=(\E|X|^r)^{1/r}$ otherwise.
+Each contrast bound connects a candidate to the same reference.
+The contrast bound concerns losses on the same input;
+similar ES values alone do not imply it.
+For absolute-error loss, predictions in a common interval of
+width $B$ yield \eqref{eq:contrast-moment} with $r=\infty$
+(Section~\ref{sec:evidence-soa}).
+
+Because $r>p$, all model losses satisfy
+\begin{equation}
+  \max_{0\le j\le K}\|L_j\|_{L^p}
+  \le M_0^{1/p}+B,
+  \qquad
+  \overline M:=(M_0^{1/p}+B)^p.
+  \label{eq:derived-marginal-moment}
+\end{equation}
+Thus all ES values are finite and $\E|L_j-L_0|^2\le B^2$,
+although marginal variances need not be uniformly bounded.
+Class parameters are fixed across $K$ and sample size.
+The cross-fitted estimators in Section~\ref{sec:mechanism} and the
+adaptive procedures use known moment orders and bounds.
+Conservative values may define a larger class.
+
+The class permits discrete losses, atoms at the ES threshold,
+and nonunique minimizers in the RU representation.
+For $j=0,\ldots,K$, let $F_{L_j}(t):=\Pp(L_j\le t)$ and
+$q_j:=\inf\{t:F_{L_j}(t)\ge\alpha\}$ be the lower generalized
+$\alpha$-quantile.
+This quantile minimizes the RU objective
+in~\eqref{eq:es-definition} for $Z=L_j$.
+
+\paragraph{Synchronized evaluation.}
+Synchronized evaluation draws $n$ independent loss vectors
+with law $P$, each containing the reference and all candidate
+losses on one common input:
+\begin{equation}
+  \cE_{\sync,n}(P)=P^{\otimes n}.
+  \label{eq:sync-experiment}
+\end{equation}
+
+\paragraph{Independent evaluation.}
+Let $P_j$ denote the marginal law of $L_j$ for $j=0,\ldots,K$.
+Independent evaluation draws $n$ observations per model,
+independently across models:
+\begin{equation}
+  \cE_{\ind,n}(P)
+  =P_0^{\otimes n}\otimes\bigotimes_{j=1}^K P_j^{\otimes n}.
+  \label{eq:ind-experiment}
+\end{equation}
+Selectors observe only the sampled losses, without the underlying
+inputs or labels.
+Proposition~\ref{prop:product-projection} gives an equivalent description:
+the reference obeys the $p$-moment bound, and each candidate marginal
+admits a coupling with it whose difference has $L^r$ norm at most $B$.
+Thus the contrast constraint restricts the marginals even without
+observed pairs.
+Both experiments use $N=(K+1)n$ loss evaluations with the same
+marginals and target (Figure~\ref{fig:observation-phase}).
+
+\paragraph{Fixed-budget selection risk.}
+For a distribution class $\cP$ and $\mathsf e\in\{\sync,\ind\}$,
+at fixed $n$, let $\widehat j$ range over measurable selectors taking values in $[K]$
+and using the observations from experiment $\mathsf e$, with an optional
+independent random seed.  The minimax expected simple regret is
+\begin{equation}
+  \mathfrak R_{\mathsf e}(n,K;\cP)
+  :=\inf_{\widehat j}\sup_{P\in\cP}
+  \E_{\cE_{\mathsf e,n}(P)}
+  \bigl[\rho_{\widehat j}(P)-\rho_\star(P)\bigr].
+  \label{eq:fixed-budget-risk}
+\end{equation}
+For instance $P$, $\Pp_P$ and $\E_P$ include randomness from
+both sampling and the algorithm.
+
+In the fixed-confidence analysis, procedures adapt sampling and
+stop once they can guarantee a prescribed probability of correct
+selection.  Each model evaluation costs one unit
+(Appendix~\ref{app:formal-setup}).
+
+We write $\1_A$ for the indicator of an event $A$.
+Throughout, $a_n\lesssim b_n$ denotes an inequality up to a constant
+depending only on the fixed class parameters.
+In the fixed-confidence bounds, $\widetilde O$ and
+$\widetilde\Theta$ additionally suppress logarithmic and
+iterated-logarithmic factors.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth,trim=0 5bp 0 4bp,clip]{figures/observation_phase_diagram.pdf}
+  \caption{Why shared inputs change sample complexity. \textbf{(a)} For
+  input $i$, $L_{i,j}=H_i+U_{i,j}$ combines shared variation
+  $H_i$ with model-specific variation $U_{i,j}$.
+  Under the contrast bound, paired RU score differences have bounded variance.
+  With separately sampled inputs $s$ and $t$ for the candidate
+  and reference, respectively, the lower-bound tail shifts are
+  hard to detect from these samples.
+  \textbf{(b)} For a common positive ES gap $\Delta>0$, fixed $K$, and a fixed
+  target probability of correct selection, evaluation counts scale as
+  $\Delta^{-2}$ (synchronized) and $\Delta^{-1/\gamma(p,r)}$ (independent),
+  up to logarithmic factors. The vertical axis shows these exponents;
+  circles mark $p=1.4$, and all exponents converge to $2$ as $p\uparrow2$.}
+  \label{fig:observation-phase}
+\end{figure}
+
+\section{Main Minimax Results}
+\label{sec:main-results}
+
+The comparison is governed by
+\begin{equation}
+  \gamma(p,r)
+  :=\frac{p(1-1/r)}{p+2-2p/r}
+  <\frac12.
+  \label{eq:gamma-main}
+\end{equation}
+The strict inequality holds throughout $1<p<2$ and $2\le r\le\infty$.
+It is the exponent obtained by balancing the tail bias and stochastic
+error under independent sampling.
+
+For fixed $M_0$ and $B$, we abbreviate
+$\cP_{K,p,r}(M_0,B)$ as $\cP_{K,p,r}$.
+
+\begin{theorem}[Minimax regret rates]
+\label{thm:main-fixed-budget}
+Fix $\alpha\in(0,1)$, $1<p<2$, $2\le r\le\infty$, and $M_0,B>0$.
+There are constants $c_{\mathrm{up}},c_{\mathrm{low}},c,C>0$,
+depending only on $(\alpha,p,r,M_0,B)$, such that the following bounds
+hold.  For $K\ge1$ and $n\ge c_{\mathrm{up}}\log(2K)$,
+\begin{align}
+  \mathfrak R_{\sync}(n,K;\cP_{K,p,r})
+  &\le C\sqrt{\frac{\log(2K)}{n}},
+  \label{eq:main-sync-upper}\\
+  \mathfrak R_{\ind}(n,K;\cP_{K,p,r})
+  &\le C\left(\frac{\log(2K)}{n}\right)^{\gamma(p,r)}.
+  \label{eq:main-ind-upper}
+\end{align}
+For $K\ge8$ and $n\ge c_{\mathrm{low}}\log K$,
+\begin{align}
+  \mathfrak R_{\sync}(n,K;\cP_{K,p,r})
+  &\ge c\sqrt{\frac{\log K}{n}},
+  \label{eq:main-sync-lower}\\
+  \mathfrak R_{\ind}(n,K;\cP_{K,p,r})
+  &\ge c\left(\frac{\log K}{n}\right)^{\gamma(p,r)}.
+  \label{eq:main-ind-lower}
+\end{align}
+The upper and lower bounds match for $K\ge8$ whenever both
+sample-size conditions hold.
+The independent lower bound also holds when selectors are
+additionally given $P_0$ and the lower generalized quantiles
+$(q_j)_{j=0}^K$.
+\end{theorem}
+
+\paragraph{Interpretation and scope.}
+The theorem compares worst-case selection under the same
+moment constraints.
+The independent lower bound remains valid when $P_0$ and
+$(q_j)_{j=0}^K$ are known
+(Appendix~\ref{app:known-quantiles}), so the exponent gap is not due
+to estimating the reference distribution or the ES thresholds.
+Under the conditions for matching bounds in
+Theorem~\ref{thm:main-fixed-budget}, writing $N=(K+1)n$ gives
+\begin{align}
+  \mathfrak R_{\sync}(n,K;\cP_{K,p,r})
+  &\asymp\sqrt{\frac{K\log K}{N}},
+  \qquad
+  \mathfrak R_{\ind}(n,K;\cP_{K,p,r})
+  &\asymp\left(\frac{K\log K}{N}\right)^{\gamma(p,r)}.
+  \label{eq:total-budget-rates}
+\end{align}
+Since $\gamma(p,r)<1/2$, the budget required to achieve a
+smaller worst-case expected regret grows faster under
+independent evaluation.
+
+The lower-bound restriction $K\ge8$ in
+Theorem~\ref{thm:main-fixed-budget} comes from the multi-hypothesis
+testing step. For $K=2$, the existing upper bounds and binary
+testing give matching rates $n^{-1/2}$ and $n^{-\gamma(p,r)}$
+under synchronized and independent evaluation, respectively,
+on the same fixed moment class.
+Both protocols use $3n$ loss evaluations.
+These rates also hold for nonnegative losses when the reference
+marginal and all three population quantiles are known
+(Appendix~\ref{app:two-candidates}).
+
+Pairing each candidate with the reference on its own independently
+sampled inputs suffices for the square-root rate
+(Corollary~\ref{cor:reference-pairing}).
+With $n$ observations per candidate, this uses $2Kn$ loss
+evaluations.
+Full synchronization uses $(K+1)n$ by evaluating the reference
+only once per shared input.
+With bounded contrasts, ranking candidates by empirical
+ES on the common sample attains the synchronized expected-regret
+rate without sample splitting or moment-dependent tuning
+(Corollary~\ref{cor:empirical-sync}).
+
+\section{Why the Observation Protocol Changes the Rate}
+\label{sec:mechanism}
+
+The decomposition $L_j=H+U_j$ and $L_0=H+U_0$ provides intuition:
+individual losses may inherit the heavy tails of $H$, while
+the contrast assumption bounds the second moments of $U_j-U_0$.
+For means, pairing cancels $H$.  For relative ES, we use the difference
+between Rockafellar--Uryasev scores at the two models' quantiles.
+
+\paragraph{Paired scores yield the square-root rate.}
+The RU score is
+\begin{equation}
+  \ell(z,t)=t+\tau^{-1}(z-t)_+.
+  \label{eq:mechanism-ru-score}
+\end{equation}
+At population quantiles, $\E\ell(L_j,q_j)=\ES_\alpha(L_j)$.
+The paired score difference is
+\begin{equation}
+  D_j=\ell(L_j,q_j)-\ell(L_0,q_0).
+  \label{eq:mechanism-sync-score}
+\end{equation}
+The positive-part map is one-Lipschitz, so
+\begin{equation}
+  |D_j|
+  \le \tau^{-1}|L_j-L_0|
+      +(1+\tau^{-1})|q_j-q_0|.
+  \label{eq:mechanism-cancellation}
+\end{equation}
+The contrast bound and the uniform quantile bound
+implied by~\eqref{eq:derived-marginal-moment} give uniformly bounded
+second moments for paired score differences, even when individual
+scores have no such bound.
+
+Both estimators use two-fold cross-fitting: quantiles are fitted
+on one fold and scores evaluated on the other.
+This keeps the evaluation data independent of quantile fitting,
+so concentration bounds apply conditional on the fitted quantiles.
+The symmetric versions average both directions
+(Appendix~\ref{app:estimator-refinements}).
+Let $m=\lfloor n/2\rfloor$ and
+$Q:=1+(\overline M/\min\{\alpha,\tau\})^{1/p}$.
+For $j=0,\ldots,K$, let $\widehat q_j$ be an empirical RU minimizer
+over $[-Q,Q]$ on the fitting fold, and write $L_{i,j}$ for
+evaluation-fold losses.
+For one fold direction, synchronized data use shared rows and
+\[
+  \widehat\theta_j^{\mathrm{sync}}
+  :=\frac1m\sum_{i=1}^m\operatorname{clip}_{H_K}\!\left(
+  \ell(L_{i,j},\widehat q_j)-\ell(L_{i,0},\widehat q_0)\right).
+\]
+Here $\operatorname{clip}_{H_K}$ truncates to $[-H_K,H_K]$, with
+$H_K\asymp\sqrt{n/\log(2K)}$ up to fixed class constants.
+The second-moment bound controls clipping bias; Bernstein's inequality
+controls the maximum fluctuation of the clipped averages across candidates.
+Together they give the $\sqrt{\log(2K)/n}$ rate.
+
+\paragraph{Independent sampling creates a bias--variance tradeoff.}
+Without observed pairs, we estimate the candidate and reference
+score means separately:
+\[
+  \widehat\theta_j^{\mathrm{ind},T}
+  :=\frac1m\sum_{i=1}^m\ell(L_{i,j}\wedge T,\widehat q_j)
+  -\frac1m\sum_{i=1}^m\ell(L_{i,0}\wedge T,\widehat q_0),
+\]
+where $T>0$ is the winsorization threshold and
+$z\wedge T:=\min\{z,T\}$.
+
+For $T\ge2Q+1$, conditional on the fitting data, the expected
+maximum absolute deviation of the evaluation-fold score averages
+from their conditional means is
+\begin{equation}
+  O\!\left(T^{1-p/2}\sqrt{\frac{\log(2K)}{n}}
+  +T\frac{\log(2K)}{n}\right).
+  \label{eq:mechanism-ind-variance}
+\end{equation}
+For $T$ above the population quantiles, upper winsorization reduces
+$\ES_\alpha(L_j)$ by $\tau^{-1}\E(L_j-T)_+$.
+The coupling bound in Section~\ref{sec:setup}, H\"older's inequality,
+and Markov's inequality give
+\begin{equation}
+  \begin{aligned}
+  \left|\E(L_j-T)_+-\E(L_0-T)_+\right|
+  &\le \|L_j-L_0\|_{L^r}
+      \Pp\!\left(\max(L_j,L_0)>T\right)^{1-1/r}
+  \lesssim T^{-a},
+  \end{aligned}
+  \label{eq:mechanism-ind-bias}
+\end{equation}
+where $a=p(1-1/r)$.  For fixed $p$, a larger contrast moment order
+$r$ improves this bias bound through the exponent $a$.
+Balancing the relative winsorization bias $T^{-a}$ with the sampling
+term $T^{1-p/2}\sqrt{\log(2K)/n}$ gives
+\begin{equation}
+  T\asymp
+  \left(\frac{n}{\log(2K)}\right)^{1/d},
+  \qquad
+  d=p+2-\frac{2p}{r}.
+  \label{eq:mechanism-threshold}
+\end{equation}
+Both terms then have order $(\log(2K)/n)^{\gamma(p,r)}$;
+the remaining Bernstein term $T\log(2K)/n$ is smaller.
+Marginal moments alone would give the weaker bound
+$(\log(2K)/n)^{(p-1)/p}$.
+The contrast bound improves the exponent to
+$\gamma(p,r)>(p-1)/p$, even without observed pairs.
+
+\paragraph{Quantile fitting and selection.}
+The fitted RU thresholds enter both error bounds through
+the population objective excesses.
+Let $G_j(t):=\E\ell(L_j,t)$ denote the population RU objective.
+Since $G_j(q_j)=\rho_j$, its excess at $\widehat q_j$ is
+$e_j:=G_j(\widehat q_j)-\rho_j\ge0$.
+Conditional on the fitting data, the untruncated relative
+RU score has mean $\theta_j+e_j-e_0$.
+Lemma~\ref{lem:ru-excess} controls these excesses by uniform
+concentration of the empirical distribution functions:
+\[
+  \E\max_{0\le j\le K}e_j
+  \lesssim \sqrt{\frac{\log(2K)}n}.
+\]
+This square-root contribution preserves both rates, since the
+independent error bound is slower.
+The argument accommodates atoms and nonunique population RU minimizers.
+
+For either procedure, let $\widehat\theta_j$ denote the final estimate
+after averaging the two fold directions.  Select
+$\widehat j\in\operatorname*{arg\,min}_{j\in[K]}\widehat\theta_j$,
+with a fixed rule for ties.  Then
+\[
+  \rho_{\widehat j}-\rho_\star
+  \le 2\max_{j\in[K]}|\widehat\theta_j-\theta_j|.
+\]
+Thus the uniform estimation bounds give
+\eqref{eq:main-sync-upper} and \eqref{eq:main-ind-upper}.
+
+\paragraph{Lower bounds for the two sampling designs.}
+The two lower bounds use different hard families within the same class.
+Let $\Delta>0$ denote the common positive ES gap.
+Under synchronized sampling, for a fixed residual-noise scale $\sigma$,
+a local paired perturbation of size $u$ changes relative ES by order
+$\sigma u$ and has per-observation Kullback--Leibler (KL) divergence
+of order $u^2$, so Fano's inequality yields \eqref{eq:main-sync-lower}.
+Under independent sampling, moving a rare tail component of mass $\pi$
+and scale $s_{\mathrm{tail}}$ by $b$ gives an ES difference of order
+$\pi b$ and per-observation KL divergence of order at most
+$\pi b^2/s_{\mathrm{tail}}^2$.
+Choosing $\pi s_{\mathrm{tail}}^p\asymp1$ and
+$\pi b^r\asymp1$ for $r<\infty$ (with $b\asymp1$ for $r=\infty$) yields
+\begin{equation}
+  \Delta\asymp s_{\mathrm{tail}}^{-a},
+  \qquad
+  \text{per-observation KL}\lesssim s_{\mathrm{tail}}^{-d}
+  \asymp \Delta^{1/\gamma(p,r)}.
+  \label{eq:mechanism-information}
+\end{equation}
+Fano's inequality gives a regret lower bound of order $\Delta$
+when $n\Delta^{1/\gamma(p,r)}$ is a sufficiently small multiple of
+$\log K$.  This yields~\eqref{eq:main-ind-lower}.
+For the known-quantile version, the construction in
+Appendix~\ref{app:known-quantiles} assigns mass
+$1-\pi>\alpha$ to zero in every nonnegative marginal,
+fixing all population quantiles at zero.
+The reference marginal is identical across hypotheses,
+while only the special candidate's positive-tail shape changes.
+The ES gap and KL upper bound retain the scaling
+in~\eqref{eq:mechanism-information}.
+This yields the same independent lower bound when the
+reference distribution and population quantiles are known.
+
+\paragraph{Adaptive fixed-confidence selection.}
+Under fixed confidence, we prescribe a target probability of
+correct selection and let the evaluation budget depend on the data.
+The adaptive procedures provide achievability constructions
+for the gap-dependent expected evaluation costs below.
+The confidence bounds above allow us to eliminate candidates
+without knowing the ES gaps in advance.
+On a unique-best instance with $K\ge2$, let $\Delta_j:=\rho_j-\rho_{j^\star}$,
+and write $N_{\sync}$ and $N_{\ind}$ for the random total
+evaluation costs at stopping.
+For $\delta\in(0,1/4)$, the restarted elimination procedures in
+Appendix~\ref{app:fixed-confidence-upper} select the best candidate
+with probability at least $1-\delta$ and achieve, up to logarithmic
+and iterated-logarithmic factors in $K$, $1/\delta$, and the
+inverse positive gaps,
+\begin{equation}
+  \E_PN_{\sync}=\widetilde O\!\left(\sum_{j\ne j^\star}\Delta_j^{-2}\right),
+  \qquad
+  \E_PN_{\ind}=\widetilde O\!\left(\sum_{j\ne j^\star}
+  \Delta_j^{-1/\gamma(p,r)}\right).
+  \label{eq:adaptive-summary}
+\end{equation}
+For every sufficiently small gap vector, we construct a synchronized instance
+with a matching lower bound.  The independent lower bound matches equal or
+comparable gaps.  Extending the latter to
+heterogeneous gaps and optimizing the logarithmic factors remain open.
+
+\section{Empirical Evidence}
+\label{sec:evidence}
+
+The experiments serve four purposes.
+First, controlled scaling experiments use each protocol's
+lower-bound family (Appendix~\ref{app:fixed-budget-lower})
+to examine the predicted scaling of evaluation budgets with
+the ES gap.
+Second, fixed-distribution comparisons isolate the effect of
+synchronization by holding the loss distribution, empirical ES
+selector, and evaluation budget fixed across protocols.
+Third, we extend this comparison to medical claims, language models,
+and SPX hedges to test whether shared inputs improve selection at
+finite budgets.
+Finally, when candidate losses have already been collected
+independently, we examine how adding reference evaluations
+on those same inputs affects selection.
+
+For synchronized i.i.d. data with bounded contrasts,
+empirical ES attains square-root regret using all data,
+without sample splitting or moment-dependent tuning
+(Corollary~\ref{cor:empirical-sync},
+Appendix~\ref{app:empirical-es}).
+Appendix~\ref{app:baselines} compares estimators and reports gains
+from winsorizing independent data.
+
+\subsection{Controlled Scaling and Fixed-Distribution Comparisons}
+\label{sec:evidence-controlled}
+
+To test how the required evaluation budget varies with the ES gap,
+we compare the protocols on their respective hard families under
+the same fixed moment bounds. Over the tested range, the budget
+needed for 90\% correct selection grows faster under independent
+sampling as the ES gap shrinks.
+
+We fix $K=8$, $p=1.4$, $\alpha=0.95$, and $r=\infty$.
+Let PCS denote the probability of correct selection.
+On these equal-gap families,
+$\rho_{\widehat j}-\rho_\star=\Delta\1_{\{\widehat j\ne j^\star\}}$, so
+$\E[\rho_{\widehat j}-\rho_\star]=\Delta(1-\mathrm{PCS})$.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/direct_slope_comparison.pdf}
+  \caption{Controlled scaling for $r=\infty$.
+  \textbf{(a)} Total budget $N_{0.90}(\Delta)$ for 90\% correct
+  selection on each protocol's hard family.
+  \textbf{(b)} Difference $b_{\ind}-b_{\sync}$ in fitted budget
+  slopes, using all six ES gaps or excluding the two largest or
+  two smallest gaps. These overlapping fits check sensitivity to
+  the gap range.
+  All three intervals lie above zero, indicating faster budget
+  growth under independent sampling as the ES gap decreases.
+  Error bars derive from simultaneous 95\% PCS bands.
+  The vertical dashed line in (b) marks the asymptotic difference
+  $17/7-2=3/7$.}
+  \label{fig:confirmatory-summary}
+\end{figure}
+
+For each protocol, we estimate the total budget $N_{0.90}(\Delta)$
+needed for 90\% correct selection at each of six prespecified gaps.
+We fit $\log N_{0.90}(\Delta)$ against $\log(1/\Delta)$ by least squares.
+Separate preliminary simulations select five budgets per protocol
+and gap, with 8,000 replications then run at each budget.
+Simultaneous PCS confidence bands yield 95\% intervals for the
+slopes and their difference (Appendix~\ref{app:direct-slope-comparison}).
+Appendix~\ref{app:confirmatory-results} reports the $r=2$ experiment.
+
+
+
+The synchronized and independent slopes are $1.969$ and $2.636$,
+with difference $0.667$ and 95\% interval $[0.405,0.933]$.
+The difference intervals also lie above zero when the two largest
+or two smallest gaps are excluded
+(Figure~\ref{fig:confirmatory-summary}(b)).
+The independent slope interval $[2.509,2.769]$ lies above
+the predicted asymptotic exponent $17/7$.
+At the tested tail scales $s_{\mathrm{tail}}\in[2.046,4.490]$,
+the unit tail shift and population quantile thresholds remain
+appreciable relative to $s_{\mathrm{tail}}$ and affect how the score
+variances change with the gap.
+We therefore compute the full RU-score variances at the
+population quantiles of the best and a suboptimal candidate.
+For independent sample means, the variance of their difference
+is the summed score variance divided by the sample size.
+Keeping its standard deviation proportional to the ES gap
+therefore gives a sample-size proxy: the summed score variance
+divided by the squared gap.
+Over the same six gaps, this proxy has slope $2.658$, close to
+the observed $2.636$, supporting a finite-gap explanation
+(Appendix~\ref{app:direct-slope-comparison}).
+Because the scaling experiments use different hard families,
+we next hold the loss distribution, selector, and budget fixed.
+Synchronization improves selection in both comparisons below.
+
+\paragraph{Sampling comparisons on fixed distributions.}
+Both comparisons use $K=8$, $\Delta=0.03$, $n=1{,}024$, and the
+same empirical ES selector across protocols.
+For a mixture from the independent lower bound, synchronization raises
+PCS from $0.134$ to $0.786$; all failed synchronized samples lack a
+rare tail observation.
+To rule out perfect identification from a single tail observation,
+a second mixture uses bounded random loss differences with overlapping
+distributions.
+Synchronization lowers mean regret from $0.02595$ to $0.02310$,
+a paired reduction of $0.00285$ with a 95\% confidence interval
+(CI) of $[0.00180,0.00387]$.
+Appendix~\ref{app:same-dgp} gives both constructions and summarizes the results.
+
+\subsection{Medical Insurance Claims Case Study}
+\label{sec:evidence-soa}
+
+To test whether the advantage of shared inputs extends to a real
+prediction task, we use the public Group Medical Insurance Database
+from the Society of Actuaries (SOA) \citep{soa2004medical}, training on 1997 data,
+choosing the budget on 1998 data, and evaluating on held-out 1999 data.
+We compare seven fixed configurations of histogram gradient boosting
+using the $0.95$ ES of absolute prediction error, with the 1997
+empirical median as reference.
+
+Predictions are clipped to the range from zero to the largest 1997
+outcome, while outcomes remain unclipped.  Writing $Y$ for annual paid
+charges, $X$ for the predictor vector, and $\widehat m_j(X)$ for
+forecast $j$, the reverse triangle inequality
+$\bigl||Y-\widehat m_j(X)|-|Y-\widehat m_0(X)|\bigr|
+\le |\widehat m_j(X)-\widehat m_0(X)|$ shows that this setting satisfies
+the theorem's contrast condition with $r=\infty$. On the 1999 empirical population, paired RU score differences have variances only
+$1.27\times10^{-5}$--$1.76\times10^{-5}$ of the corresponding
+summed marginal variances.
+Synchronization improves PCS and mean regret with and without replacement
+(Table~\ref{tab:soa-main}).
+With replacement, the mean regret reduction is $4.101$ nominal
+dollars (paired 95\% CI $[3.792,4.416]$).
+Without replacement, synchronized PCS rises from $0.447$ at $n=512$
+to $0.968$ at $n=32{,}768$. Across the tested budgets, independent
+PCS ranges from $0.139$ to $0.161$, close to the $1/7$ baseline for
+uniform guessing (Appendix~\ref{app:evaluation-costs}).
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Medical claims: $K=7$, $n=8{,}192$, and $\alpha=0.95$.
+  Regret is in nominal dollars.
+  Counts match within each design: $(K+1)n$ loss observations
+  with replacement, including the reference, and $Kn=57{,}344$
+  distinct candidate--input evaluations without replacement.}
+  \label{tab:soa-main}
+  \begin{tabular}{llcc}
+    \toprule
+    Sampling & Protocol & PCS & Mean simple regret \\
+    \midrule
+    With replacement & Synchronized & 0.831 & 0.126 \\
+                     & Independent  & 0.144 & 4.227 \\
+    \midrule
+    Without replacement & Synchronized & 0.811 & 0.159 \\
+                        & Independent  & 0.161 & 4.298 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The selection advantage persists with a one-dollar ES tolerance,
+which includes both leading models ($0.530$ dollars apart). At $n=8{,}192$ without
+replacement, the probability of selecting within this tolerance
+rises from $0.296$ under independent sampling to $0.969$ under
+synchronization (Appendix~\ref{app:evaluation-costs}).
+
+\subsection{Language Model Evaluation}
+\label{sec:evidence-llm}
+
+We use Open LLM Leaderboard records for 28 instruction-tuned
+models (7--9 billion parameters) on MMLU-Pro and ARC-Challenge
+\citep{wang2024mmlupro,clark2018arc,hfopenllm}.
+We consider two reference configurations, using Mistral and OpenOrca
+in turn; in each, the reference is excluded from the corresponding
+pool of 27 candidate models.
+We select by the $0.95$ ES of the correct answer's negative log
+probability after normalizing over answer options, emphasizing
+questions on which that probability is low.
+Here questions are the evaluation inputs: candidates share sampled
+questions under synchronization and sample questions independently otherwise
+(Figure~\ref{fig:llm-without-replacement}).
+
+Synchronization lowers mean regret in both ARC-Challenge settings
+at $n=512$, from $0.451$ to $0.087$ (Mistral excluded) and from
+$0.487$ to $0.078$ (OpenOrca excluded). At $n=2{,}048$ on MMLU-Pro,
+mean regret falls from $0.01291$ to $0.00432$ with OpenOrca excluded.
+With Mistral excluded, both mean regrets are below $0.004$ and the
+difference interval includes zero. Appendices~\ref{app:llm-benchmarks}
+and~\ref{app:evaluation-costs} give sampling details and intervals.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.94\textwidth]{figures/llm_without_replacement.pdf}
+  \caption{Language model selection without replacement.
+  Within each panel, lower regret at the same budget indicates
+  selection closer to the best candidate in ES.
+  Both protocols rank the $K=27$ non-reference candidates by empirical ES
+  using candidate losses only. Each marker shows mean regret at a tested
+  budget of $Kn$ distinct candidate--question evaluations, with $n$
+  questions per candidate. Budget ranges and vertical scales differ
+  between benchmark rows.
+  Shading shows pointwise 95\% percentile-bootstrap intervals from
+  1,000 replications.}
+  \label{fig:llm-without-replacement}
+\end{figure}
+
+\FloatBarrier
+\subsection{SPX Option Hedging}
+\label{sec:evidence-spx}
+
+SPX hedging gives a case where we can identify the common loss term
+$H$ in Section~\ref{sec:mechanism} and check its relevance to ES
+selection. On each of $1{,}925$ OptionMetrics dates, five fixed one-day
+delta rules hedge the same short call. Its value change cancels in
+same-date loss differences. At full-panel quantiles, the two leading
+rules' paired RU-score difference has variance $0.099$ times the sum
+of their marginal score variances.
+
+Both protocols rank by empirical $0.95$-ES on $400$ dates per rule
+sampled without replacement, shared or drawn independently
+($2{,}000$ rule--date evaluations). At the same budget, sharing dates
+brings the selected hedge's ES closer, on average, to the lowest ES on
+the full panel. The mean gap falls from $2.171$ to $0.870$ bp of initial
+index notional (paired reduction $1.301$ bp, 95\% interval $[1.231,1.379]$
+conditional on the panel).
+Appendix~\ref{app:spx-hedging} gives the cost checks.
+
+\subsection{Reference Evaluation on Existing Inputs}
+\label{sec:evidence-reference}
+
+When candidate losses have already been collected independently,
+we ask whether evaluating the reference on those same inputs can
+recover some of the benefit of pairing.
+For i.i.d. pairs, Corollary~\ref{cor:reference-pairing} gives the
+square-root rate using clipped, cross-fitted RU scores.
+Here we subtract a separate reference ES estimate, computed on each
+candidate's inputs, from that candidate's empirical ES.
+
+With complete reference evaluation, equal-size samples from one
+reference population give ES estimates with equal expectations.
+Subtracting their difference preserves gap bias and changes mean
+squared error by its variance minus twice its covariance with
+the unadjusted gap error.
+
+On separate medical samples ($n_0=8{,}192$ per candidate), reference
+completion lowers mean regret from $4.430$ to $1.991$ using only
+reference evaluations. At $5\%$ of the cost per candidate evaluation,
+the added cost is $4.92\%$ of the initial budget. The adjustment lowers
+mean regret in both \mbox{ARC-Challenge} settings and raises it in both
+MMLU-Pro settings. On MMLU-Pro it increases the variance of the closest
+ES-gap estimate even at fixed population quantiles
+(Appendix~\ref{app:evaluation-costs}).
+
+\section{Related Work}
+\label{sec:related-work}
+
+\paragraph{Paired selection and model similarity.}
+Best-arm identification studies fixed-budget and fixed-confidence selection
+\citep{audibert2010best,garivier2016optimal}.
+The closest results with joint observations exploit dependence across models:
+\citet{saad2023covariance} use the variance of jointly observed coordinate
+differences, while Synchronized Successive Rejects (SySRs) uses paired
+evaluations for best-model identification with bounded scores
+\citep{lyu2026sysrs}.
+\citet{kim2025locally} construct confidence sets for coordinates with the
+smallest means, with local minimax guarantees and a robust finite-variance
+variant.
+These works exploit joint observations for selection based on means or bounded
+scores. We instead establish matching minimax rates for synchronized and
+independent evaluation over the same heavy-tailed ES class, characterizing
+the cost of losing pairing.
+
+\paragraph{Budgets and observation design.}
+\citet{zhou2025speeding} combine adaptive evaluation and low-rank
+factorization to select language model configurations by average score.
+Anchor Points selects representative examples \citep{vivek2024anchor};
+tinyBenchmarks uses small evaluation sets and item response theory
+\citep{maiapolo2024tinybenchmarks}.
+Multiple-Prediction-Powered Inference (MultiPPI) chooses which variables to
+observe jointly and how to allocate samples to estimate a linear function
+of their means \citep{cowenbreen2026multiprediction}, with minimax guarantees
+under finite variances and known covariance.
+These works reduce evaluation cost through adaptive allocation or additional
+structure. Our comparison instead fixes the marginals, target, and observations
+per model, and asks how synchronized versus independent sampling changes the
+minimax ES selection rate.
+
+\paragraph{Heavy-tailed means and tail risk.}
+Robust estimation and selection under heavy-tailed moment assumptions are
+established for means and conditional value at risk (CVaR)
+\citep{bubeck2013heavy,prashanth2020cvar,kagrecha2020robust}.
+For independent arms, \citet{agrawal2020tailrisk} establish asymptotically
+optimal fixed-confidence identification as the error probability tends to zero.
+\citet[Remark~5]{holland2021riskaverse} explain how validation through the
+Rockafellar--Uryasev objective avoids local quantile regularity conditions,
+with bounds depending on the second moment of its score.
+\citet{bartl2024es} study robust nonparametric ES estimation, and
+\citet{dufour2025dependent} develop inference for differences of distribution
+functionals from dependent and overlapping samples.
+Our synchronized analysis controls the second moment of the paired
+score difference, even when marginal scores have no uniform
+second-moment bound.
+
+\section{Scope and Conclusion}
+\label{sec:conclusion}
+
+Expected Shortfall (ES) depends only on marginal losses, but its minimax
+selection rate also depends on the observation protocol.
+At equal evaluation budgets, independent sampling cannot attain the
+synchronized rate uniformly over the same moment class, even with
+bounded contrasts, a known reference marginal, and known quantiles.
+Pairing each candidate with a reference suffices for the square-root
+rate, and full synchronization reuses reference evaluations across
+candidates. Shared evaluation dates also lower ES regret in the SPX
+experiment. These results suggest preserving input-level pairing
+when paired score differences have stronger moment bounds than
+marginal scores.
+
+\paragraph{Limitations.}
+Our theory assumes fixed candidates and i.i.d.\ sampling. Cross-fitted
+and adaptive procedures use known moment orders and bounds, with constants
+worsening as $\alpha\uparrow1$. Synchronization requires coordination and
+can reduce distinct inputs at a fixed budget.
+
+\phantomsection\label{body:end}
+\subsection*{AI Use Statement}
+
+During the preparation of this manuscript, generative AI tools were used
+to assist with drafting and polishing portions of the text, including
+grammar correction, sentence rephrasing, and language editing, and to
+support retrieval and discovery of related literature.
+All AI-assisted text, retrieved sources, and citations were reviewed and
+verified by the author.
+Generative AI tools were not used for research ideation or execution,
+generating synthetic data, or proving mathematical claims.
+The author takes full responsibility for the final content of this work.
+
+\subsection*{Ethics Statement}
+
+The medical insurance analysis uses a public historical dataset released by
+the Society of Actuaries. We use no claimant identifiers and report only
+aggregate model-evaluation results. The findings are specific to this
+historical dataset and should not be interpreted as current medical-cost
+estimates or clinical evidence.
+
+\subsection*{Reproducibility Statement}
+
+The appendices provide complete proofs and describe the experimental protocols.
+Manuscript sources and available experimental code and results are hosted at
+\url{https://github.com/TenghanZhong/shared-inputs-es-selection}.
+References below to the supplement refer to the archive accompanying
+the ICLR submission at \url{https://openreview.net/forum?id=X16MrjIOW8}.
+Appendix~\ref{app:spx-hedging} gives the additional SPX protocol and
+describes its OptionMetrics inputs.
+
+
+\input{main.bbl}
+
+\appendix
+\section{Reader's Guide and Proof Map}
+\label{app:roadmap}
+
+Appendix~\ref{app:formal-setup} fixes the decision criteria, and
+Appendix~\ref{app:preliminaries} collects lemmas shared by the two fixed-budget
+upper bounds.  The proof paths for the main results are:
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{
+  >{\raggedright\arraybackslash}p{0.24\linewidth}
+  >{\raggedright\arraybackslash}p{0.29\linewidth}
+  >{\raggedright\arraybackslash}p{0.39\linewidth}}
+  \toprule
+  Claim & Upper bound or procedure & Lower-bound proof \\
+  \midrule
+  Synchronized fixed-budget rate
+    & Appendix~\ref{app:sync-upper}
+    & Appendix~\ref{app:fixed-budget-lower}: noisy-contrast family \\
+  Independent fixed-budget rate
+    & Appendix~\ref{app:ind-upper}
+    & Appendix~\ref{app:fixed-budget-lower}: remote-tail family \\
+  Each candidate paired with the reference
+    & Appendix~\ref{app:reference-pairing}
+    & Appendix~\ref{app:reference-pairing} \\
+  Adaptive fixed-confidence upper bounds
+    & Appendix~\ref{app:fixed-confidence-upper}
+    & --- \\
+  Fixed-confidence gap lower bounds
+    & ---
+    & Appendix~\ref{app:fixed-confidence-lower} \\
+  \bottomrule
+\end{tabular}
+\end{center}
+Appendix~\ref{app:additional-fixed-budget} gives the empirical ES
+guarantee for bounded contrasts, the independent lower bound
+with known quantiles, and the fixed-budget extensions to $p=1$
+and $K=2$.
+Appendix~\ref{app:estimator-refinements} gives the estimator implementations.
+Appendices~\ref{app:confirmatory-protocol}--\ref{app:evaluation-costs}
+give the experimental protocols and key results. The supplement's
+\texttt{docs/reproduction\_map.md} locates the complete grids, archived
+figures, and source tables using the archived manuscript's numbering.
+Appendix~\ref{app:spx-hedging} gives the SPX protocol and sensitivity checks.
+
+\providecommand{\cF}{\mathcal{F}}
+\providecommand{\cQ}{\mathcal{Q}}
+\providecommand{\abs}[1]{\left\lvert #1\right\rvert}
+\providecommand{\norm}[1]{\left\lVert #1\right\rVert}
+\providecommand{\clip}[2]{\operatorname{clip}_{#1}\!\left(#2\right)}
+
+\section{Formal Setup and Decision Criteria}
+\label{app:formal-setup}
+
+This appendix fixes notation used in the proofs and makes the adaptive
+accounting convention precise.  The target, observation laws, and
+fixed-budget risk are those in Section~\ref{sec:setup}.  Write
+$\tau:=1-\alpha$ and $\kappa:=\min\{\alpha,\tau\}$.  For
+$1<p<2$ and $2\le r\le\infty$, with $1/\infty:=0$, define
+\begin{equation}
+  a:=p\left(1-\frac1r\right),
+  \qquad
+  d:=p+2-\frac{2p}{r},
+  \qquad
+  \gamma:=\gamma(p,r)=\frac ad.
+  \label{eq:adgamma}
+\end{equation}
+Then $0<\gamma<1/2$.
+
+We use the class and notation of Section~\ref{sec:setup}; the definitions
+below also allow $K\ge1$.  The fixed moment bounds imply
+$\E\abs{L_j}^p\le\overline M$ by~\eqref{eq:derived-marginal-moment}.
+
+For probability laws $P,Q$ on $\mathbb R$, let $\Gamma(P,Q)$ denote the set of
+couplings with marginals $P$ and $Q$.  Define the extended transport costs
+\[
+\begin{aligned}
+  \mathsf W_r^{\rm ext}(P,Q)
+  &:=\inf_{\lambda\in\Gamma(P,Q)}
+  \left(\int |x-y|^r\,\lambda(dx,dy)\right)^{1/r},
+  &&2\le r<\infty,\\
+  \mathsf W_\infty^{\rm ext}(P,Q)
+  &:=\inf_{\lambda\in\Gamma(P,Q)}
+  \operatorname*{ess\,sup}_{(x,y)\sim\lambda}|x-y|.
+\end{aligned}
+\]
+The value may be infinite, allowing marginals without finite $r$th moments.
+
+For a class $\cQ$ of joint laws, write
+$\Pi_{\ind}(\cQ):=\{\bigotimes_{j=0}^K P_j:P\in\cQ\}$.
+
+\begin{proposition}[Marginal form of the product class]
+\label{prop:product-projection}
+For every $K,p,r,M_0,B$,
+\[
+\Pi_{\ind}\!\left(\cP_{K,p,r}(M_0,B)\right)
+=
+\left\{
+  \bigotimes_{j=0}^K P_j:
+  \int |x|^p P_0(dx)\le M_0,\quad
+  \max_{j\in[K]}\mathsf W_r^{\rm ext}(P_j,P_0)\le B
+\right\}.
+\]
+\end{proposition}
+
+\begin{proof}
+Every admissible joint law supplies a coupling of $(P_0,P_j)$ with cost at most
+$B$, proving one inclusion.  Conversely, let $F_{L_j}^{-1}$ be the lower
+generalized quantile function associated with $P_j$, draw
+$U\sim\operatorname{Unif}(0,1)$, and set $L_j=F_{L_j}^{-1}(U)$ for
+$0\le j\le K$.
+
+For $2\le r<\infty$ and $M>0$, define
+$\clip{M}{x}:=\max\{-M,\min\{x,M\}\}$.  The standard one-dimensional
+monotone rearrangement inequality
+\citep[Theorem~2.9]{santambrogio2015optimal} gives, for every
+$\lambda\in\Gamma(P_0,P_j)$,
+\[
+\begin{aligned}
+&\int_0^1
+ \left|
+ \clip{M}{F_{L_j}^{-1}(u)}
+ -\clip{M}{F_{L_0}^{-1}(u)}
+ \right|^r\,du \\
+&\qquad\le
+ \int
+ \left|
+ \clip{M}{x}-\clip{M}{y}
+ \right|^r\,\lambda(dx,dy)
+ \le
+ \int |x-y|^r\,\lambda(dx,dy).
+\end{aligned}
+\]
+Fatou's lemma as $M\to\infty$ shows that the common quantile coupling has
+cost no larger than any $\lambda$.  For $r=\infty$, fix
+$\lambda\in\Gamma(P_0,P_j)$ with finite essential-supremum cost and let
+$(X,Y)\sim\lambda$.  For every $2\le r'<\infty$, the finite-order result gives
+\[
+  \norm{F_{L_j}^{-1}(U)-F_{L_0}^{-1}(U)}_{L^{r'}}
+  \le \norm{X-Y}_{L^{r'}}
+  \le \norm{X-Y}_\infty.
+\]
+The left-hand side increases to
+$\norm{F_{L_j}^{-1}(U)-F_{L_0}^{-1}(U)}_\infty$ as $r'\to\infty$.  Taking this
+limit and then the infimum over such $\lambda$ proves optimality for the
+essential-supremum cost.  Thus the common quantile coupling attains each
+extended transport cost and satisfies all candidate--reference contrast
+bounds, proving the reverse inclusion.
+\end{proof}
+
+Write $\cP:=\cP_{K,p,r}(M_0,B)$ for the fixed class.
+
+\subsection{Counting Evaluations under Adaptive Sampling}
+
+Throughout the fixed-confidence analysis, assume $K\ge2$.
+At adaptive stage $t$, an algorithm chooses a nonempty candidate subset
+$A_t\subseteq[K]$.  In the synchronized experiment, it evaluates the
+reference and all candidates in $A_t$ on one common fresh random input.
+In the independent experiment, it obtains fresh mutually independent
+observations from the requested candidate arms and, when requested, the
+reference.  We charge one unit for every arm--input evaluation.  A
+synchronized round that evaluates the reference therefore costs $|A_t|+1$.
+Let $N_j$ be the number of evaluations of candidate $j$ and let $N$ be the
+total number of candidate and reference evaluations.  For an algorithm
+$\mathcal A$, write $N_{\mathcal A}$ for this total cost under $\mathcal A$.
+
+Following standard fixed-confidence terminology
+\citep{kaufmann2016complexity}, a stopping algorithm is $\delta$-PAC on the
+unique-best instances in $\cP$ if it stops almost surely on each such instance
+and its output $\widehat j$ satisfies
+\[
+  \inf_{P\in\cP:\,|\mathcal J^\star(P)|=1}
+  \Pp_P(\widehat j=j^\star(P))\ge1-\delta.
+\]
+For an observation model
+$\mathsf e\in\{\mathrm{sync},\mathrm{ind}\}$ and a subclass
+$\cQ\subseteq\cP$, let $\mathfrak A_{\mathsf e}(\delta;\cQ)$ be the
+algorithms that are $\delta$-PAC on $\cQ$.  Their minimax expected
+stopping cost is
+\begin{equation}
+  \mathfrak C_{\mathsf e}(\delta;\cQ)
+  :=\inf_{\mathcal A\in\mathfrak A_{\mathsf e}(\delta;\cQ)}
+  \sup_{P\in\cQ}\E_P N_{\mathcal A}.
+  \label{eq:minimax-stopping-cost}
+\end{equation}
+For fixed $0<c_-\le c_+<\infty$ and $\Delta>0$, define
+\begin{equation}
+  \cQ_K^{\mathrm{eq}}(\Delta;c_-,c_+)
+  :=\left\{
+  P\in\cP_{K,p,r}(M_0,B):
+  \begin{array}{l}
+  |\mathcal J^\star(P)|=1,\\
+  c_-\Delta\le\rho_j(P)-\rho_{j^\star(P)}(P)\le c_+\Delta\\
+  \hfill\forall j\in[K]\setminus\{j^\star(P)\}
+  \end{array}
+  \right\}.
+  \label{eq:equal-gap-band}
+\end{equation}
+We choose fixed constants $c_-,c_+$ so that the displayed hard families lie in
+this band.
+
+\section{Shared Technical Lemmas}
+\label{app:preliminaries}
+
+\subsection{Quantile Bounds and RU Objective Excess}
+
+For a loss $Z$ with cumulative distribution function (CDF) $F_Z$, define
+$q_\alpha(Z):=\inf\{t:F_Z(t)\ge\alpha\}$.
+It satisfies
+$F_Z(q_\alpha(Z)-)\le\alpha\le F_Z(q_\alpha(Z))$.  Since every arm has
+$p$-th moment at most $\overline M$, its lower generalized quantile lies in
+$[-Q_0,Q_0]$, where
+\[
+  Q_0:=\left(\frac{\overline M}{\kappa}\right)^{1/p},
+  \qquad Q:=Q_0+1.
+\]
+Indeed, if $q_\alpha(Z)\ge0$, then
+$\Pp(Z\ge q_\alpha(Z))\ge\tau$; if $q_\alpha(Z)<0$, then
+$\Pp(Z\le q_\alpha(Z))\ge\alpha$.
+
+Let $\ell(z,t):=t+(z-t)_+/\tau$ and $G_Z(t):=\E\ell(Z,t)$.  Given
+$m$ observations from arm $j$, let $\widehat q_j$ be any measurable minimizer
+of the empirical RU objective over $[-Q,Q]$; the smallest minimizer is a
+canonical tie-break.
+
+\begin{lemma}[Uniform RU objective excess]
+\label{lem:ru-excess}
+For $J\ge1$ arms, whose samples may be dependent across arms but are i.i.d.
+within each arm, set $e_j:=G_{L_j}(\widehat q_j)-\ES_\alpha(L_j)\ge0$.
+Then, for every $\delta\in(0,1)$,
+\begin{equation}
+  \Pp\left(
+    \max_{1\le j\le J}e_j>
+    \frac{2Q}{\tau}
+    \sqrt{\frac{\log(2J/\delta)}{2m}}
+  \right)\le\delta.
+  \label{eq:ru-excess-highprob}
+\end{equation}
+Moreover, for a constant $C_{\mathrm{RU}}<\infty$ depending only on $\alpha$,
+\begin{equation}
+  \E\max_{1\le j\le J}e_j
+  \le C_{\mathrm{RU}} Q
+  \min\left\{1,\sqrt{\frac{\log(2J)}m}\right\}.
+  \label{eq:ru-excess-expectation}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Fix one arm and write $Z\sim P$, with CDF $F_Z$.
+Let $P_m$, $\widehat F_m$, and $\widehat q$ denote its empirical
+law, empirical CDF, and constrained empirical RU minimizer,
+respectively.  For an integrable function $f$, write
+$Pf:=\int f\,dP$ and $P_mf:=\int f\,dP_m$.
+Put $h_t(z):=\ell(z,t)-\ell(z,0)$.
+Subtracting the term independent of $t$ leaves the minimizers
+unchanged and makes $h_t(z)$ uniformly bounded over
+$|t|\le Q$ and $z\in\R$.  Then
+\[
+  h_t(z)=t-\frac1\tau\int_0^t\1_{\{z>u\}}\,du,
+  \qquad
+  \sup_{|t|\le Q}|(P_m-P)h_t|
+  \le\frac Q\tau\|\widehat F_m-F_Z\|_\infty.
+\]
+The lower generalized $\alpha$-quantile minimizes the population RU objective
+and lies in $[-Q,Q]$.  Empirical optimality therefore gives
+\[
+  0\le G_Z(\widehat q)-\ES_\alpha(Z)
+  \le2\sup_{|t|\le Q}|(P_m-P)h_t|
+  \le\frac{2Q}{\tau}\|\widehat F_m-F_Z\|_\infty.
+\]
+The Dvoretzky--Kiefer--Wolfowitz inequality with Massart's
+sharp constant \citep{massart1990tight} and a union bound prove
+\eqref{eq:ru-excess-highprob}.  Integrating the same bound, using
+$\|\widehat F_m-F_Z\|_\infty\le1$, proves \eqref{eq:ru-excess-expectation}.
+\end{proof}
+
+\begin{lemma}[Dual representation of Expected Shortfall]
+\label{lem:ES-dual}
+For every integrable loss $Z$,
+\[
+  \ES_\alpha(Z)
+  =\sup\{\E[WZ]:0\le W\le\tau^{-1}\ \text{almost surely},\ \E W=1\}.
+\]
+If $Z$ has a continuous law and $q$ is its unique $\alpha$-quantile, then
+$W^\star=\tau^{-1}\1_{\{Z>q\}}$ is an optimizer.
+\end{lemma}
+
+\begin{proof}
+For every feasible $W$ and $t\in\R$,
+\[
+  \E[WZ]=t+\E[W(Z-t)]
+  \le t+\tau^{-1}\E[(Z-t)_+].
+\]
+Taking the infimum over $t$ gives the upper bound.  For the reverse
+inequality, let $q$ be an $\alpha$-quantile, so
+$\Pp(Z<q)\le\alpha\le\Pp(Z\le q)$, and put
+\[
+  p_{>}:=\Pp(Z>q),
+  \qquad
+  p_{=}:=\Pp(Z=q),
+  \qquad
+  \lambda_q:=
+  \begin{cases}
+    (\tau-p_{>})/p_{=},&p_{=}>0,\\
+    0,&p_{=}=0.
+  \end{cases}
+\]
+The quantile inequalities give $p_{>}\le\tau\le p_{>}+p_{=}$; when
+$p_{=}=0$, they give $p_{>}=\tau$.  Hence $0\le\lambda_q\le1$ and
+$\lambda_qp_{=}=\tau-p_{>}$.  Therefore
+\[
+  W^\star:=\tau^{-1}
+  \left(\1_{\{Z>q\}}+\lambda_q\1_{\{Z=q\}}\right)
+\]
+is feasible, and
+\[
+  \E[W^\star Z]
+  =\frac1\tau\E[Z\1_{\{Z>q\}}]
+   +\frac q\tau(\tau-p_{>})
+  =q+\frac1\tau\E[(Z-q)_+]
+  =\ES_\alpha(Z),
+\]
+where the last equality uses that every $\alpha$-quantile minimizes the
+RU objective.  Thus $W^\star$ attains the supremum.  For a continuous law,
+$p_{=}=0$ and this reduces to $W^\star=\tau^{-1}\1_{\{Z>q\}}$.
+\end{proof}
+
+\begin{lemma}[ES continuity and bounds on simple regret]
+\label{lem:ES-L1}
+\label{lem:ES-diameter}
+For integrable $X,Y$ on a common probability space,
+\[
+  \abs{\ES_\alpha(X)-\ES_\alpha(Y)}\le\tau^{-1}\E\abs{X-Y}.
+\]
+If $X-Y\in L^r$ for $2\le r\le\infty$, then
+\[
+  \abs{\ES_\alpha(X)-\ES_\alpha(Y)}
+  \le\tau^{-1/r}\|X-Y\|_{L^r}.
+\]
+Consequently, on $\cP_{K,p,r}(M_0,B)$, every $j\in[K]$ satisfies
+\[
+  \abs{\theta_j(P)}\le B\tau^{-1/r},
+  \qquad
+  0\le\rho_{\widehat j}-\rho_\star\le2B\tau^{-1/r}.
+\]
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:ES-dual}, feasible weights satisfy
+$0\le W\le\tau^{-1}$ and $\E W=1$.
+The first bound follows from
+$\abs{\E[W(X-Y)]}\le\tau^{-1}\E\abs{X-Y}$.
+For $2\le r<\infty$, let $r'=r/(r-1)$. Then
+\[
+  \E W^{r'}\le\tau^{-(r'-1)},
+  \qquad
+  \|W\|_{L^{r'}}\le\tau^{-1/r}.
+\]
+H\"older's inequality proves the second bound; for $r=\infty$,
+use $\E W=1$.
+Taking suprema in both directions and applying the contrast
+bound gives the stated bounds on relative ES and regret.
+\end{proof}
+
+\subsection{A Maximal Bernstein Inequality}
+
+\begin{lemma}[Maximal Bernstein inequality]
+\label{lem:max-bernstein}
+Let $\cF$ be a sigma-field.  For $1\le j\le J$ and $1\le i\le m$,
+suppose that, conditionally on $\cF$, the variables $X_{i,j}$ are
+independent over $i$, centered, and satisfy
+\[
+  \E[X_{i,j}^2\mid\cF]\le v,
+  \qquad
+  \abs{X_{i,j}}\le h
+  \quad\text{almost surely}.
+\]
+Dependence across $j$ is allowed.  Put
+$\overline X_j=m^{-1}\sum_iX_{i,j}$.  Then there is a universal constant
+$C<\infty$ such that, for every $\delta\in(0,1)$, conditionally on $\cF$,
+\begin{align}
+  \Pp\left(
+  \max_{j\le J}\abs{\overline X_j}
+  >\sqrt{\frac{2vs}{m}}+\frac{2hs}{3m}
+  \,\middle|\,\cF\right)
+  &\le\delta,
+  \qquad s:=\log\frac{2J}{\delta},
+  \label{eq:max-bern-hp}\\
+  \E\left[\max_{j\le J}\abs{\overline X_j}\mid\cF\right]
+  &\le C\left\{
+  \sqrt{\frac{v\log(2J)}m}
+  +\frac{h\log(2J)}m
+  \right\}.
+  \label{eq:max-bern-exp}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+The conditional scalar Bernstein inequality and a union bound give
+\eqref{eq:max-bern-hp}.  For the expectation, the Bernstein bound for
+the moment generating function gives, for $0<\lambda<3/h$,
+\[
+  \E[e^{\lambda m\overline X_j}\mid\cF]
+  \le\exp\left\{\frac{\lambda^2mv}{2(1-\lambda h/3)}\right\},
+\]
+and the same holds for $-\overline X_j$.  Applying log-sum-exp to the
+$2J$ signed averages and choosing $\lambda$ of order
+$\min\{\sqrt{\log(2J)/(mv)},1/h\}$ gives
+\eqref{eq:max-bern-exp}.
+\end{proof}
+
+\section{Synchronized Fixed-Budget Upper Bound}
+\label{app:sync-upper}
+
+This section proves the synchronized upper bound in three steps: cross-fit
+constrained empirical RU minimizers, establish a uniform conditional
+second-moment bound for the observed candidate--reference score differences,
+and apply maximal Bernstein concentration to their clipped averages.
+
+Split the $n$ synchronized full-vector observations into a fitting fold
+and an evaluation fold, each of size $m:=\lfloor n/2\rfloor$.
+On the fitting fold, let $\widehat q_0,\ldots,\widehat q_K$ be measurably selected
+constrained empirical RU minimizers.
+Write $\widehat q=(\widehat q_0,\ldots,\widehat q_K)$ and let
+$\cF_{\mathrm q}$ be the sigma-field generated by that fold.
+On the evaluation fold, define
+\begin{equation}
+  D_{i,j}
+  :=\ell(L_{i,j},\widehat q_j)
+  -\ell(L_{i,0},\widehat q_0),
+  \qquad j\in[K].
+  \label{eq:sync-score}
+\end{equation}
+Unlike $D_j$ in~\eqref{eq:mechanism-sync-score},
+$D_{i,j}$ uses fitted quantiles; its conditional mean need not
+equal $\theta_j$.
+
+\begin{lemma}[Conditional second-moment bound]
+\label{lem:sync-score-moment}
+There is a finite constant $V_{\mathrm{sync}}$, depending only on
+$(\alpha,p,M_0,B)$, such that, conditionally on the fitting fold,
+\[
+  \max_{j\le K}\E[D_{i,j}^2\mid\cF_{\mathrm q}]
+  \le V_{\mathrm{sync}}.
+\]
+\end{lemma}
+
+\begin{proof}
+For arbitrary $x,y,t,s$,
+$\abs{(x-t)_+-(y-s)_+}\le\abs{x-y}+\abs{t-s}$.  Since every
+constrained empirical RU minimizer lies in $[-Q,Q]$, we use
+$\abs{\ell(x,t)-\ell(y,s)}\le\abs{x-y}/\tau+2Q(1+1/\tau)$
+for $t,s\in[-Q,Q]$.
+The contrast bound~\eqref{eq:contrast-moment} and $r\ge2$ imply
+$\E\abs{L_j-L_0}^2\le B^2$.  Squaring the preceding display proves the
+claim.
+\end{proof}
+
+For $H>0$, write $\clip{H}{x}:=\max\{-H,\min\{x,H\}\}$.  Both selectors break ties in favor of the smallest index.  For expected risk,
+choose $s_{\mathrm{sync},K}:=\log(2K)$ and
+$H_K:=\sqrt{V_{\mathrm{sync}}m/s_{\mathrm{sync},K}}$, and define
+\begin{equation}
+  \widehat\theta_j^{\mathrm{sync}}
+  :=\frac1m\sum_{i=1}^m\clip{H_K}{D_{i,j}},
+  \qquad
+  \widehat j_{\mathrm{sync}}
+  :=\min\operatorname*{arg\,min}_{j\in[K]}
+  \widehat\theta_j^{\mathrm{sync}}.
+  \label{eq:sync-estimator}
+\end{equation}
+
+\begin{theorem}[Synchronized uniform upper bound]
+\label{thm:sync-upper}
+There are constants $c,C<\infty$, depending only on the fixed class
+constants, such that if $n\ge c\log(2K)$, then
+\begin{equation}
+  \sup_{P\in\cP_{K,p,r}}
+  \E_P\max_{j\le K}
+  \abs{\widehat\theta_j^{\mathrm{sync}}-\theta_j(P)}
+  \le C\sqrt{\frac{\log(2K)}n}.
+  \label{eq:sync-max-exp}
+\end{equation}
+Consequently,
+\begin{equation}
+  \mathfrak R_{\mathrm{sync}}(n,K;\cP_{K,p,r})
+  \le C\sqrt{\frac{\log(2K)}n}.
+  \label{eq:sync-risk-upper}
+\end{equation}
+
+For a prescribed error probability $\delta\in(0,1/2)$, replace
+$s_{\mathrm{sync},K}$ by $s=\log(2K/\delta)$ and $H_K$ by
+$\sqrt{V_{\mathrm{sync}}m/s}$.  If $n\ge cs$, then, for every
+$P\in\cP_{K,p,r}$,
+\begin{equation}
+  \Pp_P\left(
+  \max_{j\le K}\abs{\widehat\theta_j^{\mathrm{sync}}-\theta_j(P)}
+  >C\sqrt{\frac sn}
+  \right)\le\delta.
+  \label{eq:sync-highprob}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Condition on the fitting fold and put
+$\mu_j(\widehat q):=\E[D_{i,j}\mid\cF_{\mathrm q}]
+=G_{L_j}(\widehat q_j)-G_{L_0}(\widehat q_0)$.  By
+Lemma~\ref{lem:sync-score-moment}, clipping contributes bias at most
+$\E\!\left[
+  |D_{i,j}|\1_{\{|D_{i,j}|>H\}}
+  \,\middle|\,\cF_{\mathrm q}
+\right]\le V_{\mathrm{sync}}/H$.
+The centered clipped scores have conditional variance at most
+$V_{\mathrm{sync}}$ and absolute value at most $2H$.  Combining the
+clipping-bias bound with Lemma~\ref{lem:max-bernstein}, with $H=H_K$,
+gives
+\[
+  \E\left[
+  \max_{j\le K}
+  \abs{\widehat\theta_j^{\mathrm{sync}}-\mu_j(\widehat q)}
+  \,\middle|\,\cF_{\mathrm q}\right]
+  \le C\sqrt{\frac{V_{\mathrm{sync}}\log(2K)}m}.
+\]
+
+For $0\le j\le K$, put
+$e_j:=G_{L_j}(\widehat q_j)-\rho_j(P)$.  Since $e_j\ge0$,
+\[
+  \mu_j(\widehat q)-\theta_j(P)=e_j-e_0,
+  \qquad
+  \max_{j\le K}\abs{\mu_j(\widehat q)-\theta_j(P)}
+  \le\max_{0\le k\le K}e_k.
+\]
+Lemma~\ref{lem:ru-excess} makes this term
+$O(\{\log(2K)/m\}^{1/2})$ in expectation.  Combining the bounds proves
+\eqref{eq:sync-max-exp}.
+
+For the selector, choose any $j^\circ\in\mathcal J^\star(P)$.  Deterministically,
+$\rho_{\widehat j_{\mathrm{sync}}}-\rho_\star
+=\theta_{\widehat j_{\mathrm{sync}}}-\theta_{j^\circ}
+\le2\max_{j\le K}\abs{\widehat\theta_j^{\mathrm{sync}}-\theta_j}$,
+which proves \eqref{eq:sync-risk-upper}.  For
+\eqref{eq:sync-highprob}, use Lemma~\ref{lem:ru-excess} with failure
+probability $\delta/2$, the clipping-bias bound
+$V_{\mathrm{sync}}/H$, and \eqref{eq:max-bern-hp} with failure
+probability $\delta/2$.  Together these terms are bounded by
+$C(s/m)^{1/2}$.
+\end{proof}
+
+\begin{remark}[Why the proof uses clipped scores]
+A median-of-means estimator gives the same prescribed-confidence bound
+\citep{bubeck2013heavy}.
+For expected simple regret without an additional $\log n$ factor,
+clipped scores are convenient because the clipping bias and the maximal
+Bernstein fluctuation are both controlled directly at
+$s_{\mathrm{sync},K}=\log(2K)$.
+\end{remark}
+
+\section{Independent Fixed-Budget Upper Bound}
+\label{app:ind-upper}
+
+This section proves the independent upper bound by decomposing the error
+into relative winsorization bias, stochastic fluctuation, and RU objective
+excess.  The marginal winsorization step follows standard heavy-tail arguments
+\citep{bubeck2013heavy}; the contrast moment bound controls the relative bias,
+whose balance with stochastic error yields the exponent $\gamma(p,r)$.
+
+For $T>0$, define upper winsorization by
+$w_T(z):=z\wedge T=\min\{z,T\}$.
+Split every arm's independent sample into a fitting fold and an
+evaluation fold of size $m=\lfloor n/2\rfloor$.  Let $\widehat q_j$ be a
+measurably selected constrained empirical RU minimizer on the first fold, and let
+$\cF_{\mathrm q}$ be the
+sigma-field generated by all fitting folds.  On the evaluation fold, set
+\[
+  U_{i,j}^{(T)}:=\ell(w_T(L_{i,j}),\widehat q_j),
+  \qquad
+  \widehat G_j^{(T)}:=\frac1m\sum_{i=1}^mU_{i,j}^{(T)},
+\]
+and define
+\begin{equation}
+  \widehat\theta_j^{\mathrm{ind},T}
+  :=\widehat G_j^{(T)}-\widehat G_0^{(T)},
+  \qquad
+  \widehat j_{\mathrm{ind}}
+  :=\min\operatorname*{arg\,min}_{j\in[K]}
+  \widehat\theta_j^{\mathrm{ind},T}.
+  \label{eq:ind-estimator}
+\end{equation}
+
+\begin{lemma}[Winsorized score variance and range]
+\label{lem:ind-score}
+There are constants $C_V,C_R<\infty$, depending only on the fixed class
+constants, such that for every $T\ge2Q+1$, conditionally on the quantile
+fold,
+\begin{align}
+  \max_{0\le j\le K}
+  \Var(U_{i,j}^{(T)}\mid\cF_{\mathrm q})
+  &\le C_VT^{2-p},
+  \label{eq:ind-var}\\
+  \max_{0\le j\le K}
+  \abs{U_{i,j}^{(T)}-
+  \E[U_{i,j}^{(T)}\mid\cF_{\mathrm q}]}
+  &\le C_RT.
+  \label{eq:ind-range}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+Because $\widehat q_j\in[-Q,Q]$ and $w_T(L_j)\le T$,
+$\abs{U_{i,j}^{(T)}}\le C_RT$ and
+$(w_T(L_j)-\widehat q_j)_+\le\min\{(L_j)_+,T\}+Q$.
+For $T\ge1$,
+\[
+  \E\min\{(L_j)_+,T\}^2
+  \le\E[L_j^2\1_{\{0<L_j\le T\}}]
+  +T^2\Pp(L_j>T)
+  \le2\overline M T^{2-p}.
+\]
+Absorbing the fixed $Q$ term into $T^{2-p}$ proves the variance bound.
+\end{proof}
+
+\begin{lemma}[Uniform relative winsorization bias]
+\label{lem:ind-bias}
+There is a constant $C_b<\infty$ such that, uniformly over
+$P\in\cP_{K,p,r}$, for every $T\ge2Q+1$ and $j\in[K]$,
+\begin{equation}
+  \abs{\theta_j(P)-
+  [\ES_\alpha(w_T(L_j))-\ES_\alpha(w_T(L_0))]}
+  \le C_bT^{-a}.
+  \label{eq:ind-bias-bound}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Since $T$ exceeds both relevant quantiles,
+$\ES_\alpha(Z)-\ES_\alpha(w_T(Z))=\tau^{-1}\E[(Z-T)_+]$.
+Under the coupling specified by $P$, let
+$A_T=\{\max(L_j,L_0)>T\}$.  Then
+$\abs{(L_j-T)_+-(L_0-T)_+}\le\abs{L_j-L_0}\1_{A_T}$.
+For finite $r$, H\"older's inequality and Markov's inequality give
+\[
+  \E\!\left[|L_j-L_0|\1_{A_T}\right]
+  \le B\Pp(A_T)^{1-1/r}
+  \le B(2\overline M T^{-p})^{1-1/r}.
+\]
+For $r=\infty$, the same argument gives
+$\E\!\left[|L_j-L_0|\1_{A_T}\right]\le B\Pp(A_T)$.
+Division by $\tau$ proves the claim.
+\end{proof}
+
+For expected risk, let $s_{\mathrm{ind},K}:=\log(2(K+1))$ and
+$T_K:=2Q+1+(m/s_{\mathrm{ind},K})^{1/d}$.
+
+\begin{theorem}[Independent uniform upper bound]
+\label{thm:ind-upper}
+There are constants $c,C<\infty$, depending only on the fixed class
+constants, such that if $n\ge c\log(2K)$, then the estimator
+\eqref{eq:ind-estimator} with $T=T_K$ satisfies
+\begin{equation}
+  \sup_{P\in\cP_{K,p,r}}
+  \E_P\max_{j\le K}
+  \abs{\widehat\theta_j^{\mathrm{ind},T_K}-\theta_j(P)}
+  \le C\left(\frac{\log(2K)}n\right)^\gamma.
+  \label{eq:ind-max-exp}
+\end{equation}
+Consequently,
+\begin{equation}
+  \mathfrak R_{\mathrm{ind}}(n,K;\cP_{K,p,r})
+  \le C\left(\frac{\log(2K)}n\right)^\gamma.
+  \label{eq:ind-risk-upper}
+\end{equation}
+
+For prescribed $\delta\in(0,1/2)$, put
+$s=\log(2(K+1)/\delta)$ and $T_{K,\delta}:=2Q+1+(m/s)^{1/d}$.
+If $n\ge cs$, then, for every $P\in\cP_{K,p,r}$,
+\begin{equation}
+  \Pp_P\left(
+  \max_{j\le K}
+  \abs{\widehat\theta_j^{\mathrm{ind},T_{K,\delta}}-\theta_j(P)}
+  >C\left(\frac sn\right)^\gamma
+  \right)\le\delta.
+  \label{eq:ind-highprob}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Condition on the fitting folds and let
+$\mu_j^{(T)}(\widehat q_j)
+:=\E[U_{i,j}^{(T)}\mid\cF_{\mathrm q}]$.
+Lemmas~\ref{lem:ind-score} and~\ref{lem:max-bernstein}, applied to the
+$K+1$ arm averages, give
+\[
+  \E\!\left[
+  \max_{0\le j\le K}
+  \abs{\widehat G_j^{(T)}-\mu_j^{(T)}(\widehat q_j)}
+  \,\middle|\,\cF_{\mathrm q}
+  \right]
+  \le C\left\{
+  T^{1-p/2}\sqrt{\frac{\log(2K)}m}
+  +T\frac{\log(2K)}m
+  \right\}.
+\]
+The same bound holds after taking expectations over the fitting data.
+For every $t\le T$,
+\begin{equation}
+  G_L(t)-G_{w_T(L)}(t)
+  =\frac1\tau\E[(L-T)_+].
+  \label{eq:winsorized-objective-shift}
+\end{equation}
+Because $T>Q$, the raw and winsorized objectives differ by this constant
+throughout the optimization interval, and their lower generalized quantiles
+coincide in $[-Q_0,Q_0]$.  Hence
+\[
+  G_{w_T(L_j)}(\widehat q_j)-\ES_\alpha(w_T(L_j))
+  =G_{L_j}(\widehat q_j)-\ES_\alpha(L_j)=:e_j.
+\]
+Lemma~\ref{lem:ru-excess} bounds the maximal objective excess by
+$C\{\log(2K)/m\}^{1/2}$ in expectation.  Since $e_j,e_0\ge0$,
+$|e_j-e_0|\le\max\{e_j,e_0\}$.  Lemma~\ref{lem:ind-bias} adds $CT^{-a}$.  Thus
+\begin{equation}
+  \E\max_{j\le K}
+  \abs{\widehat\theta_j^{\mathrm{ind},T}-\theta_j}
+  \le C\left\{
+  T^{-a}
+  +T^{1-p/2}\sqrt{\frac{s_{\mathrm{ind},K}}m}
+  +T\frac{s_{\mathrm{ind},K}}m
+  +\sqrt{\frac{s_{\mathrm{ind},K}}m}
+  \right\}.
+  \label{eq:ind-master}
+\end{equation}
+
+Put $x=s_{\mathrm{ind},K}/m$ and $T\asymp x^{-1/d}$.  The first two
+terms are of order $x^\gamma$:
+\[
+  T^{-a}\asymp x^{a/d}=x^\gamma,
+  \qquad
+  T^{1-p/2}x^{1/2}
+  \asymp x^{1/2-(1-p/2)/d}=x^\gamma.
+\]
+Moreover, $1-1/d-\gamma=(1-p/r)/d>0$, so
+$Tx\asymp x^{1-1/d}=o(x^\gamma)$ as $x\downarrow0$, and
+$x^{1/2}\le x^\gamma$ for $0<x\le1$ because $\gamma<1/2$.  This proves
+\eqref{eq:ind-max-exp}.  The simple-regret result follows from the same
+deterministic selection inequality as in Theorem~\ref{thm:sync-upper}.
+
+For \eqref{eq:ind-highprob}, combine Lemma~\ref{lem:ru-excess}, the
+union Bernstein bound \eqref{eq:max-bern-hp}, and
+Lemma~\ref{lem:ind-bias} with $T=T_{K,\delta}$.  The same exponent
+calculation completes the proof.
+\end{proof}
+
+\section{Matching Fixed-Budget Lower Bounds on a Common Class}
+\label{app:fixed-budget-lower}
+
+We construct two families, each with $K$ hypotheses, in a single
+class with moment bounds independent of $K$.
+The independent family concentrates the decision-relevant change in a
+remote component, while the synchronized family uses bounded contrasts with
+a nonvanishing residual-noise scale.
+
+\subsection{Information Lemmas}
+
+\begin{lemma}[Fano bound]
+\label{lb:lem:fano}
+Let $K\ge2$, let $V$ be uniform on $[K]$, and let the observation
+$Z$ have law $Q_v$ conditional on $V=v$.
+If there is a law $\bar Q$ such that
+\[
+  \frac1K\sum_{v=1}^K\KL(Q_v\|\bar Q)\le\frac18\log K,
+\]
+then every estimator $\widehat V$ satisfies
+\[
+  \sup_{v\in[K]}Q_v(\widehat V\ne v)
+  \ge1-\frac18-\frac{\log2}{\log K}.
+\]
+The right-hand side is at least $1/2$ for $K\ge8$.
+\end{lemma}
+
+\begin{proof}
+The information-radius identity bounds the mutual information $I(V;Z)$ by
+$K^{-1}\sum_v\KL(Q_v\|\bar Q)$.  Fano's inequality
+\citep{scarlett2019introductory} gives the stated average-error bound,
+and maximum error is no smaller than average error.
+\end{proof}
+
+\subsection{Independent Evaluation: A Remote-Tail Family}
+
+Let $\Phi$ denote the standard normal CDF.
+Let $s_{\mathrm{tail}}\ge1$ be the scale introduced in
+Section~\ref{sec:mechanism}.  Put
+\[
+  A:=4s_{\mathrm{tail}},
+  \qquad
+  \pi:=s_{\mathrm{tail}}^{-p},
+  \qquad
+  b:=
+  \begin{cases}
+    s_{\mathrm{tail}}^{p/r},&r<\infty,\\
+    1,&r=\infty.
+  \end{cases}
+\]
+Let $G_{\mathrm{cen}}:=\mathsf N(0,1)$ and
+$G_{\mu,s_{\mathrm{tail}}}:=\mathsf N(\mu,s_{\mathrm{tail}}^2)$
+for $\mu\in\R$, and define
+\begin{equation}
+  F_0:=(1-\pi)G_{\mathrm{cen}}+\pi G_{A,s_{\mathrm{tail}}},
+  \qquad
+  F_1:=(1-\pi)G_{\mathrm{cen}}+\pi G_{A-b,s_{\mathrm{tail}}}.
+  \label{lb:eq:F01}
+\end{equation}
+We call the components centered at $A$ and $A-b$ remote:
+they move away from the central component as $s_{\mathrm{tail}}$ grows,
+while their probability $\pi$ decreases.
+For a distribution $F$, write $\ES_\alpha(F):=\ES_\alpha(Z)$ for $Z\sim F$.
+
+\begin{lemma}[Uniform class membership]
+\label{lb:lem:remote-membership}
+There exist constants $M_{0,{\rm rem}},Q_{\rm rem}$ and
+$s_{\mathrm{tail},0}<\infty$, depending only on $(\alpha,p,r)$, such that
+for every $s_{\mathrm{tail}}\ge s_{\mathrm{tail},0}$:
+\begin{enumerate}[label=(\roman*)]
+  \item both $F_0$ and $F_1$ have $p$th moment at most $M_{0,{\rm rem}}$;
+  \item their lower generalized $\alpha$-quantiles lie in
+  $[-Q_{\rm rem},Q_{\rm rem}]$;
+  \item under the coupling that shares the mixture label and Gaussian
+  draw, let $Z_i\sim F_i$ denote the coupled variables.  Their displacement
+  is $b$ on the remote event and zero otherwise, so
+  $\E|Z_1-Z_0|^r=\pi b^r=1$ for finite $r$, while
+  $\abs{Z_1-Z_0}\le1$ for $r=\infty$.
+\end{enumerate}
+All constants are independent of $K$.
+\end{lemma}
+
+\begin{proof}
+Since $b\le s_{\mathrm{tail}}$ for $s_{\mathrm{tail}}\ge1$, there is a constant $C_p<\infty$, depending only
+on $p$, such that
+\[
+  \E_{G_{A-t,s_{\mathrm{tail}}}}\abs Z^p
+  =s_{\mathrm{tail}}^p\E\abs{4-t/s_{\mathrm{tail}}+W}^p
+  \le C_ps_{\mathrm{tail}}^p,
+  \qquad0\le t\le b,
+\]
+where $W\sim\mathsf N(0,1)$.  Multiplication by
+$\pi=s_{\mathrm{tail}}^{-p}$ gives a uniform marginal $p$-moment bound.
+
+The moment bound places both lower generalized $\alpha$-quantiles in a fixed
+interval $[-Q_{\rm rem},Q_{\rm rem}]$.
+
+For the coupling, draw $I_{\mathrm{rem}}\sim\operatorname{Bernoulli}(\pi)$.
+If $I_{\mathrm{rem}}=0$, use the same $G_{\mathrm{cen}}$ draw.  If $I_{\mathrm{rem}}=1$, draw one
+$W\sim\mathsf N(0,1)$ and set $Z_0=A+s_{\mathrm{tail}}W$ and $Z_1=A-b+s_{\mathrm{tail}}W$.
+The contrast identities follow immediately.
+\end{proof}
+
+\begin{lemma}[Finite KL at the remote-tail scale]
+\label{lb:lem:remote-kl}
+For every $s_{\mathrm{tail}}\ge1$,
+\[
+  \KL(F_1\|F_0)
+  \le\frac{\pi b^2}{2s_{\mathrm{tail}}^2}
+  =\frac12s_{\mathrm{tail}}^{-d}.
+\]
+\end{lemma}
+
+\begin{proof}
+Revealing the mixture label gives KL divergence
+$\pi b^2/(2s_{\mathrm{tail}}^2)$ by the equal-variance Gaussian formula.
+Marginalization cannot increase KL, and substituting $\pi$ and $b$
+gives $s_{\mathrm{tail}}^{-d}/2$.
+\end{proof}
+
+\begin{lemma}[Expected-Shortfall separation]
+\label{lb:lem:remote-es}
+There are constants $0<c_{\mathrm{ES}}\le C_{\mathrm{ES}}<\infty$ and
+$s_{\mathrm{tail},1}\ge s_{\mathrm{tail},0}$, depending only on
+$(\alpha,p,r)$, such that for all $s_{\mathrm{tail}}\ge s_{\mathrm{tail},1}$,
+\[
+  c_{\mathrm{ES}}\pi b
+  \le\ES_\alpha(F_0)-\ES_\alpha(F_1)
+  \le C_{\mathrm{ES}}\pi b.
+\]
+Thus the separation has order $s_{\mathrm{tail}}^{-a}$.
+\end{lemma}
+
+\begin{proof}
+Use the coupling from Lemma~\ref{lb:lem:remote-membership} and write
+$Z_0=Z_1+bI_{\mathrm{rem}}$.  Let $q_1$ be the $\alpha$-quantile of $Z_1$.  By
+Lemma~\ref{lem:ES-dual},
+$W_1=\tau^{-1}\1_{\{Z_1>q_1\}}$ is a dual optimizer.  Hence
+\[
+  \ES_\alpha(Z_0)-\ES_\alpha(Z_1)
+  \ge\E[W_1(Z_0-Z_1)]
+  =\frac{\pi b}{\tau}\Pp(A-b+s_{\mathrm{tail}}W>q_1).
+\]
+For all sufficiently large $s_{\mathrm{tail}}$,
+$q_1\le Q_{\rm rem}\le s_{\mathrm{tail}}$ and $b\le s_{\mathrm{tail}}$, so
+$(q_1-A+b)/s_{\mathrm{tail}}\le-2$ and the conditional exceedance
+probability is at least $\Phi(2)$.
+For the upper bound, let $W_0$ be the dual optimizer for $Z_0$. Then
+\[
+  \ES_\alpha(Z_0)-\ES_\alpha(Z_1)
+  \le\E[W_0(Z_0-Z_1)]\le\frac{\pi b}{\tau}.
+\]
+Finally, $\pi b=s_{\mathrm{tail}}^{-p(1-1/r)}=s_{\mathrm{tail}}^{-a}$, including the convention
+$r=\infty$.
+\end{proof}
+
+For each $v\in[K]$, define a joint law $P_v^{\mathrm{rem}}$ as follows.  Draw
+$I_{\mathrm{rem}}\sim\operatorname{Bernoulli}(\pi)$.  If
+$I_{\mathrm{rem}}=0$, draw $C\sim G_{\mathrm{cen}}$ and set all $K+1$ losses equal to $C$.
+If $I_{\mathrm{rem}}=1$, draw
+$W\sim\mathsf N(0,1)$ and set
+\[
+  L_0=A+s_{\mathrm{tail}}W,
+  \qquad
+  L_v=A-b+s_{\mathrm{tail}}W,
+  \qquad
+  L_j=A+s_{\mathrm{tail}}W\quad(j\ne v).
+\]
+Thus arm $v$ has marginal $F_1$ and every other candidate has marginal
+$F_0$.
+
+\begin{theorem}[Independent $K$-arm Fano lower bound]
+\label{lb:thm:ind-fano}
+There are constants $c,c_0>0$,
+depending only on $(\alpha,p,r)$, such that for every $K\ge8$ and
+$n\ge c_0\log K$,
+\[
+  \mathfrak R_{\mathrm{ind}}\!\left(
+  n,K;
+  \cP_{K,p,r}(M_{0,{\rm rem}},1)
+  \right)
+  \ge c\left(\frac{\log K}{n}\right)^\gamma.
+\]
+\end{theorem}
+
+\begin{proof}
+Lemma~\ref{lb:lem:remote-membership} and the construction above place the
+entire hard family in the displayed class with constants independent of
+$K$, $n$, and $v$: non-special contrasts vanish, while the special contrast
+has $r$th moment one for finite $r$ and essential supremum one for
+$r=\infty$.
+Let $Q_v^{\mathrm{rem}}$ be the independent observation law under
+$P_v^{\mathrm{rem}}$, and let
+$\bar Q^{\mathrm{rem}}:=\bigotimes_{j=0}^K F_0^{\otimes n}$.
+Only arm $v$ differs, so Lemma~\ref{lb:lem:remote-kl} gives
+\[
+  \KL(Q_v^{\mathrm{rem}}\|\bar Q^{\mathrm{rem}})
+  =n\KL(F_1\|F_0)\le\frac n2s_{\mathrm{tail}}^{-d}.
+\]
+Choose $s_{\mathrm{tail}}=(4n/\log K)^{1/d}$.  For $n\ge c_0\log K$, this is at least
+$s_{\mathrm{tail},1}$ and the average KL is at most $(1/8)\log K$.
+Lemma~\ref{lb:lem:fano} implies that every selector errs with probability
+at least $1/2$ for some $v$.  Under $P_v^{\mathrm{rem}}$, arm $v$ is uniquely best and
+every incorrect arm has gap
+\[
+  \Delta_{\mathrm{tail}}
+  :=\ES_\alpha(F_0)-\ES_\alpha(F_1)
+  \ge c_{\mathrm{ES}}s_{\mathrm{tail}}^{-a}
+  =c_{\mathrm{ES}}4^{-\gamma}
+  \left(\frac{\log K}{n}\right)^\gamma.
+\]
+Taking the supremum over the hard family and then the infimum over
+selectors gives the result.
+For each fixed $(n,K)$, the reference marginal $F_0$ is the same under
+every hypothesis and the comparison law.  Revealing it leaves the KL
+comparison, and hence the Fano lower bound, unchanged.
+\end{proof}
+
+\begin{corollary}[The remote family under both experiments]
+\label{cor:remote-matched}
+Let $s_{\mathrm{tail}}=(4n/\log K)^{1/d}$ and
+$\mathcal H_{n,K}^{\rm rem}:=\{P_v^{\rm rem}:v\in[K]\}$ denote the remote-tail
+family at this scale.  Write $\pi=s_{\mathrm{tail}}^{-p}$ and
+$\Delta_{\mathrm{tail}}:=\ES_\alpha(F_0)-\ES_\alpha(F_1)$.  Under the conditions of
+Theorem~\ref{lb:thm:ind-fano},
+\[
+\begin{aligned}
+  \mathfrak R_{\ind}(n,K;\mathcal H_{n,K}^{\rm rem})
+  &\ge \frac12\Delta_{\mathrm{tail}}
+  \ge \frac{c_{\mathrm{ES}}}{2}4^{-\gamma}
+  \left(\frac{\log K}{n}\right)^\gamma,\\
+  \mathfrak R_{\sync}(n,K;\mathcal H_{n,K}^{\rm rem})
+  &=\left(1-\frac1K\right)\Delta_{\mathrm{tail}}(1-\pi)^n.
+\end{aligned}
+\]
+This compares the two observation experiments on the same family of joint
+distributions.
+\end{corollary}
+
+\begin{proof}
+The independent lower bound follows from the Fano argument in
+Theorem~\ref{lb:thm:ind-fano}, restricted to its hard family.  Let
+$E_{\rm nr}$ be the event that no synchronized observation comes from the remote component.
+On $E_{\rm nr}^c$, any observation from the remote component identifies the special arm $v$ exactly.
+Conditional on $E_{\rm nr}$, the observation law is identical for every
+$v\in[K]$.
+
+For any possibly randomized selector, let
+$a_j:=\Pp(\widehat j=j\mid E_{\rm nr})$.  Since $\sum_{j=1}^K a_j=1$,
+\[
+  \sup_{v\in[K]}
+  \Pp_{P_v^{\rm rem}}(\widehat j\ne v\mid E_{\rm nr})
+  =1-\min_{v\in[K]}a_v
+  \ge1-\frac1K.
+\]
+Selecting uniformly on $E_{\rm nr}$ and selecting the revealed arm on
+$E_{\rm nr}^c$ attains equality.  Since every incorrect selection has regret
+$\Delta_{\mathrm{tail}}$ and $\Pp(E_{\rm nr})=(1-\pi)^n$, the synchronized identity follows.
+\end{proof}
+
+\begin{remark}[A family without a uniform variance bound]
+Each fixed Gaussian mixture has a finite second moment, but the sequence has no
+uniform second-moment bound: the remote component contributes
+$\pi s_{\mathrm{tail}}^2=s_{\mathrm{tail}}^{2-p}\to\infty$.  Thus the sequence satisfies uniform reference
+$p$th-moment and contrast-moment bounds without a uniform variance bound.
+\end{remark}
+
+\subsection{Synchronized Evaluation: A Noisy-Contrast Family}
+
+A deterministic-shift family $L_j=C+\mu_j$ cannot yield a synchronized
+lower bound because one full-vector observation reveals every difference
+$\mu_j-\mu_k$.  We instead use bounded contrasts with a nonvanishing
+residual-noise scale.  Fix $0<\sigma\le\sigma_{\max}$ and let
+$C\sim\mathsf N(0,1)$. For $\zeta\in(0,1)$, let
+$Z_\zeta\in\{-1,1\}$ satisfy $\Pp(Z_\zeta=1)=\zeta$, independently of $C$,
+and define $\Psi_\sigma(\zeta):=\ES_\alpha(C+\sigma Z_\zeta)$.
+
+\begin{lemma}[ES differences under Bernoulli perturbations]
+\label{lb:lem:bernoulli-es}
+Fix $\sigma_{\max}<\infty$.  There are constants
+$0<c_\alpha\le C_\alpha<\infty$, depending only on
+$(\alpha,\sigma_{\max})$, such that for every
+$0<\sigma\le\sigma_{\max}$ and $\zeta,\zeta'\in[1/4,1/2]$,
+\[
+  c_\alpha\sigma\abs{\zeta-\zeta'}
+  \le\abs{\Psi_\sigma(\zeta)-\Psi_\sigma(\zeta')}
+  \le C_\alpha\sigma\abs{\zeta-\zeta'}.
+\]
+Moreover, $\Psi_\sigma$ is strictly increasing.
+\end{lemma}
+
+\begin{proof}
+For $t\in\R$, define
+\[
+  G(\zeta,t)
+  :=t+\frac1\tau\left\{
+  (1-\zeta)\E(C-\sigma-t)_+
+  +\zeta\E(C+\sigma-t)_+
+  \right\}.
+\]
+The loss distribution has an everywhere positive density, so
+$G(\zeta,\cdot)$ has a unique minimizer $t_\zeta$.  Define
+\[
+  h_\sigma(t):=\frac1\tau\left\{
+  \E(C+\sigma-t)_+-\E(C-\sigma-t)_+
+  \right\}.
+\]
+For $\zeta>\zeta'$, optimality of $t_\zeta$ and $t_{\zeta'}$ gives the
+two-sided inequality
+\[
+  (\zeta-\zeta')h_\sigma(t_\zeta)
+  \le \Psi_\sigma(\zeta)-\Psi_\sigma(\zeta')
+  \le(\zeta-\zeta')h_\sigma(t_{\zeta'}).
+\]
+The almost-sure bounds
+$C-\sigma_{\max}\le C+\sigma Z_\zeta\le C+\sigma_{\max}$ imply that all
+$t_\zeta$, $\zeta\in[1/4,1/2]$, lie in
+$[-Q_{\mathrm{sync}},Q_{\mathrm{sync}}]$ for a finite $Q_{\mathrm{sync}}$ depending only on
+$(\alpha,\sigma_{\max})$.  By Fubini,
+\[
+  \E(C+\sigma-t)_+-\E(C-\sigma-t)_+
+  =\int_{-\sigma}^{\sigma}\Pp(C>t-u)\,du.
+\]
+For $t\in[-Q_{\mathrm{sync}},Q_{\mathrm{sync}}]$ and $|u|\le\sigma_{\max}$, the
+integrand is at least
+$\Pp(C>Q_{\mathrm{sync}}+\sigma_{\max})>0$ and at most one.  Hence, uniformly over
+these minimizers,
+\[
+  \frac{2\sigma}{\tau}\Pp(C>Q_{\mathrm{sync}}+\sigma_{\max})
+  \le h_\sigma(t_\zeta)\le\frac{2\sigma}{\tau}.
+\]
+Substitution into this inequality proves the two-sided bound and strict
+monotonicity; exchanging $\zeta$ and $\zeta'$ gives the absolute-value form.
+\end{proof}
+
+Fix $\zeta_0=1/2$ and $\delta_0\in(0,1/4]$.
+For each hypothesis $v\in[K]$, define the joint law
+$P_v^{\mathrm{sync}}$ by drawing $C\sim\mathsf N(0,1)$ and,
+independently of $C$, mutually independent signs
+$Z_1,\ldots,Z_K\in\{-1,1\}$ with
+\[
+  \zeta_{v,j}:=\zeta_0-\delta_0\1_{\{j=v\}},
+  \qquad
+  \Pp(Z_j=1)=\zeta_{v,j}.
+\]
+Set
+\begin{equation}
+  L_0=C,
+  \qquad
+  L_j=C+\sigma Z_j,
+  \quad j\in[K].
+  \label{lb:eq:sync-family}
+\end{equation}
+
+\begin{proposition}[Uniform class membership]
+\label{lb:prop:sync-membership}
+For fixed $\sigma_{\max}$ there is a constant $M_{0,\mathrm{sync}}<\infty$,
+independent of $K$, $v$, and $\delta_0$, such that the family
+\eqref{lb:eq:sync-family}, with
+$0<\sigma\le\sigma_{\max}$ and $0<\delta_0\le1/4$, belongs to
+$\cP_{K,p,r}(M_{0,\mathrm{sync}},\sigma_{\max})$ for every $2\le r\le\infty$.
+\end{proposition}
+
+\begin{proof}
+The reference is standard normal, so its $p$th moment is a fixed constant.
+The contrasts equal $\sigma Z_j$, hence are bounded by $\sigma$.  Since
+$\zeta_{v,j}\in[1/4,1/2]$, their variances are at least $3\sigma^2/4$, so the
+residual noise does not degenerate.
+\end{proof}
+
+For $u,v\in[0,1]$, let
+$\operatorname{kl}(u,v):=
+\KL(\operatorname{Bernoulli}(u)\|
+     \operatorname{Bernoulli}(v))$
+denote binary relative entropy, allowing the value $+\infty$.
+For $u,v\in(0,1)$, this equals
+$u\log(u/v)+(1-u)\log\{(1-u)/(1-v)\}$.
+
+\begin{lemma}[Synchronized KL bound]
+\label{lb:lem:sync-kl}
+Let $P_\circ^{\mathrm{sync}}$ be the law obtained from the preceding
+construction by setting $\delta_0=0$, with the law of $C$
+and all independence assumptions unchanged. Then
+\[
+  \KL(P_v^{\mathrm{sync}}\|P_\circ^{\mathrm{sync}})
+  \le\operatorname{kl}(\zeta_0-\delta_0,\zeta_0)
+  \le4\delta_0^2.
+\]
+\end{lemma}
+
+\begin{proof}
+In the joint law of $(C,Z_1,\ldots,Z_K)$, only the distribution
+of $Z_v$ changes. The loss vector is a measurable function of
+$(C,Z_1,\ldots,Z_K)$, so data
+processing gives the first inequality.  The second follows from the
+chi-squared divergence bound $\KL(P\|Q)\le\chi^2(P\|Q)$ and
+\[
+  \chi^2(\operatorname{Bernoulli}(1/2-\delta_0)
+  \|\operatorname{Bernoulli}(1/2))=4\delta_0^2.
+\]
+\end{proof}
+
+\begin{theorem}[Synchronized $K$-arm lower bound]
+\label{lb:thm:sync-fano}
+There are constants $c,c_0>0$,
+depending only on $(\alpha,p,r,\sigma_{\max})$, such that for every
+$K\ge8$, $n\ge c_0\log K$, and
+$0<\sigma\le\sigma_{\max}$,
+\[
+  \mathfrak R_{\mathrm{sync}}\!\left(
+  n,K;
+  \cP_{K,p,r}(M_{0,\mathrm{sync}},\sigma_{\max})
+  \right)
+  \ge c\sigma\sqrt{\frac{\log K}{n}}.
+\]
+\end{theorem}
+
+\begin{proof}
+Let $Q_v^{\mathrm{sync}}=(P_v^{\mathrm{sync}})^{\otimes n}$ and
+$\bar Q^{\mathrm{sync}}=(P_\circ^{\mathrm{sync}})^{\otimes n}$.  By
+Lemma~\ref{lb:lem:sync-kl},
+$\KL(Q_v^{\mathrm{sync}}\|\bar Q^{\mathrm{sync}})\le4n\delta_0^2$.  Choose
+$\delta_0:=\sqrt{\log K/(32n)}$.
+For $n\ge c_0\log K$, this is at most $1/4$, and the average KL is at
+most $(1/8)\log K$.  Fano's inequality gives an error probability of at
+least $1/2$ for some hypothesis.  By
+Lemma~\ref{lb:lem:bernoulli-es}, arm $v$ is uniquely best and every
+other arm has gap
+\[
+  \Psi_\sigma(\zeta_0)-\Psi_\sigma(\zeta_0-\delta_0)
+  \ge c_\alpha\sigma\delta_0.
+\]
+Proposition~\ref{lb:prop:sync-membership} places the family in the displayed
+fixed class, completing the minimax lower bound.
+\end{proof}
+
+\paragraph{Completion of Theorem~\ref{thm:main-fixed-budget}.}
+Set $\sigma_{\max}=1$ and define
+$M_{0,\star}:=\max\{M_{0,{\rm rem}},M_{0,\mathrm{sync}}\}$.
+Lemma~\ref{lb:lem:remote-membership} and
+Proposition~\ref{lb:prop:sync-membership} place both lower-bound families
+in $\cP_{K,p,r}(M_{0,\star},1)$, with constants independent of $K$ and $n$.
+For the prescribed $M_0,B>0$, define
+\[
+  s:=\min\left\{1,
+    \left(\frac{M_0}{M_{0,\star}}\right)^{1/p},
+    B\right\}>0.
+\]
+Scaling every loss by $s$ maps the common class into
+$\cP_{K,p,r}(M_0,B)$: the reference moment is at most
+$s^pM_{0,\star}\le M_0$, and each contrast norm is at most
+$s\le B$, including when $r=\infty$.
+
+In either experiment, this invertible transformation gives a bijection
+between measurable selectors before and after scaling, with any auxiliary
+random seed unchanged.  Positive homogeneity of ES multiplies every
+selection regret by $s$.  Hence, for $\mathsf e\in\{\sync,\ind\}$,
+\[
+  \mathfrak R_{\mathsf e}(n,K;\cP_{K,p,r}(M_0,B))
+  \ge s\,\mathfrak R_{\mathsf e}
+    (n,K;\cP_{K,p,r}(M_{0,\star},1)).
+\]
+Theorems~\ref{lb:thm:sync-fano} and~\ref{lb:thm:ind-fano}, with
+$\sigma=1/2$ in the synchronized construction, give the lower
+bounds on the common class.  Since $s$ is independent of $K$ and $n$,
+these imply the required lower bounds on the target class.
+Theorems~\ref{thm:sync-upper} and~\ref{thm:ind-upper} give its upper
+bounds.  Substituting $n=N/(K+1)$ proves
+\eqref{eq:total-budget-rates}.
+
+The independent lower bound with the additional information
+$P_0$ and $(q_j)_{j=0}^K$ is proved in
+Appendix~\ref{app:known-quantiles}.
+
+\section{Additional Fixed-Budget Results}
+\label{app:additional-fixed-budget}
+
+\subsection{Synchronized Empirical ES}
+\label{app:empirical-es}
+
+\begin{corollary}[Empirical ES under bounded contrasts]
+\label{cor:empirical-sync}
+Fix $\alpha\in(0,1)$, $1<p<2$, and $M_0,B>0$.
+Under synchronized evaluation, define, for $j=0,\ldots,K$,
+\[
+  \widehat\rho_j^{\mathrm{emp}}
+  :=\inf_{t\in\R}
+    \frac1n\sum_{i=1}^n\ell(L_{i,j},t),
+  \qquad
+  \widehat j_{\mathrm{emp}}
+  :=\min\operatorname*{arg\,min}_{j\in[K]}
+    \widehat\rho_j^{\mathrm{emp}}.
+\]
+There are constants $c,C>0$, depending only on
+$(\alpha,p,M_0,B)$, such that, for $K\ge2$ and
+$n\ge c\log(2K)$,
+\[
+  \sup_{P\in\cP_{K,p,\infty}(M_0,B)}
+  \E_P\!\left[
+    \rho_{\widehat j_{\mathrm{emp}}}-\rho_\star
+  \right]
+  \le C\sqrt{\frac{\log(2K)}n}.
+\]
+The selector uses all observations and requires no
+moment-dependent tuning.
+\end{corollary}
+
+\begin{proof}
+Put $\kappa=\min\{\alpha,\tau\}$ and
+\[
+  Q_{\mathrm{emp}}
+  :=\left(\frac{4\overline M}{\kappa}\right)^{1/p}.
+\]
+This radius is used only in the proof.
+For each arm, write
+\[
+  P_{n,j}f:=\frac1n\sum_{i=1}^n f(L_{i,j}),
+  \qquad
+  \widehat F_{n,j}(t)
+  :=\frac1n\sum_{i=1}^n\1_{\{L_{i,j}\le t\}}.
+\]
+Define
+\[
+  h_t(z):=\ell(z,t)-\ell(z,0),\qquad
+  c_j:=\inf_{|t|\le Q_{\mathrm{emp}}}P_jh_t,\qquad
+  \widehat c_j:=
+  \inf_{|t|\le Q_{\mathrm{emp}}}P_{n,j}h_t.
+\]
+The moment bound places a population RU minimizer in this
+interval, so
+\[
+  \rho_j=\tau^{-1}\E(L_j)_++c_j.
+\]
+The empirical-process calculation in the proof of
+Lemma~\ref{lem:ru-excess} gives
+\[
+  |\widehat c_j-c_j|
+  \le
+  \sup_{|t|\le Q_{\mathrm{emp}}}|(P_{n,j}-P_j)h_t|
+  \le
+  \frac{Q_{\mathrm{emp}}}{\tau}
+  \|\widehat F_{n,j}-F_{L_j}\|_\infty.
+\]
+
+Set
+\[
+  D_{i,j}^{(0)}
+  :=\ell(L_{i,j},0)-\ell(L_{i,0},0)
+  =\frac{(L_{i,j})_+-(L_{i,0})_+}{\tau},
+\]
+and define the constrained comparison
+\[
+  \widetilde\theta_j
+  :=\frac1n\sum_{i=1}^n D_{i,j}^{(0)}
+    +\widehat c_j-\widehat c_0.
+\]
+The exact decomposition gives
+\[
+\begin{aligned}
+  \widetilde\theta_j-\theta_j
+  &=
+  \frac1n\sum_{i=1}^n D_{i,j}^{(0)}
+  -\E D_{1,j}^{(0)}\\
+  &\quad+
+  (\widehat c_j-c_j)-(\widehat c_0-c_0).
+\end{aligned}
+\]
+Since $|D_{i,j}^{(0)}|\le B/\tau$, Hoeffding's inequality and
+the Dvoretzky--Kiefer--Wolfowitz inequality, followed by union
+bounds and integration, yield
+\[
+  \E_P\max_{j\in[K]}
+  |\widetilde\theta_j-\theta_j|
+  \le C\sqrt{\frac{\log(2K)}n}.
+\]
+
+Let $\mathcal G$ be the event
+\[
+  \max_{0\le j\le K}
+  \|\widehat F_{n,j}-F_{L_j}\|_\infty
+  \le\kappa/4.
+\]
+Markov's inequality gives
+$F_{L_j}(-Q_{\mathrm{emp}})\le\kappa/4$ and
+$F_{L_j}(Q_{\mathrm{emp}})\ge1-\kappa/4$.
+On $\mathcal G$, this implies
+$\widehat F_{n,j}(-Q_{\mathrm{emp}})<\alpha<
+\widehat F_{n,j}(Q_{\mathrm{emp}})$ for every arm.
+Thus all empirical RU minimizers lie in
+$[-Q_{\mathrm{emp}},Q_{\mathrm{emp}}]$, and hence
+\[
+  \widehat\rho_j^{\mathrm{emp}}
+  -\widehat\rho_0^{\mathrm{emp}}
+  =\widetilde\theta_j.
+\]
+Moreover,
+\[
+  \Pp_P(\mathcal G^c)
+  \le2(K+1)\exp(-n\kappa^2/8).
+\]
+On $\mathcal G$, the deterministic selection inequality bounds
+regret by twice the maximum relative estimation error above.
+On $\mathcal G^c$, bounded contrasts and the monotonicity and
+translation equivariance of ES give regret at most $2B$.
+Therefore,
+\[
+  \E_P[
+    \rho_{\widehat j_{\mathrm{emp}}}-\rho_\star
+  ]
+  \le
+  C\sqrt{\frac{\log(2K)}n}
+  +4B(K+1)\exp(-n\kappa^2/8).
+\]
+For sufficiently large $c$, the second term is absorbed into
+the first whenever $n\ge c\log(2K)$.
+\end{proof}
+
+\subsection{Independent Lower Bound with Known Quantiles}
+\label{app:known-quantiles}
+
+For the strengthened lower bound in
+Theorem~\ref{thm:main-fixed-budget}, allow selectors to use
+$P_0$ and the lower generalized quantiles $(q_j)_{j=0}^K$
+in addition to observations from $\cE_{\ind,n}(P)$.
+We construct a family with the same reference marginal and the same
+$\alpha$-quantiles under every hypothesis, while changing only the
+special candidate's tail law.
+
+For sufficiently large $s_{\mathrm{tail}}\ge1$, set
+\[
+  \pi:=s_{\mathrm{tail}}^{-p}<\tau,
+  \qquad
+  \eta:=\frac14s_{\mathrm{tail}}^{p/r-1}.
+\]
+On $[0,1]$, define
+\[
+  f_\eta(u):=1+\eta(1-2u),
+  \qquad
+  F_\eta(u):=u+\eta u(1-u).
+\]
+Since $\eta\le1/4$, this density is strictly positive.
+Let $I\sim\operatorname{Bernoulli}(\pi)$ and
+$U\sim\operatorname{Unif}[0,1]$ be independent.
+Under hypothesis $v\in[K]$, define
+\[
+  L_0=Is_{\mathrm{tail}}(1+U),\qquad
+  L_j=L_0\quad(j\ne v),\qquad
+  L_v=Is_{\mathrm{tail}}
+      \bigl(1+F_\eta^{-1}(U)\bigr).
+\]
+The comparison law uses $L_j=L_0$ for every candidate.
+
+Put $V=F_\eta^{-1}(U)$.
+Then $U-V=\eta V(1-V)\in[0,\eta/4]$, and hence
+\[
+  \E|L_0|^p
+  =C_p:=\int_0^1(1+u)^p\,du,
+  \qquad
+  \|L_v-L_0\|_{L^r}\le\frac1{16},
+\]
+with the same bound for $r=\infty$.
+Multiplying all losses by
+\[
+  s:=\min\left\{
+    1,\left(\frac{M_0}{C_p}\right)^{1/p},16B
+  \right\}>0
+\]
+therefore places the family in $\cP_{K,p,r}(M_0,B)$.
+This factor is independent of $n$ and $K$.
+
+Before scaling, every marginal has mass $1-\pi>\alpha$ at zero.
+Its lower generalized $\alpha$-quantile is therefore zero, and
+the common positive ES gap is exactly
+\[
+  \Delta
+  =\frac{\pi s_{\mathrm{tail}}\eta}{6\tau}
+  =\frac{s_{\mathrm{tail}}^{-a}}{24\tau}.
+\]
+Only the special candidate marginal differs from the comparison
+law. Its KL divergence is bounded by
+\[
+\begin{aligned}
+  \pi\int_0^1 f_\eta(u)\log f_\eta(u)\,du
+  &\le
+  \pi\int_0^1(f_\eta(u)-1)^2\,du\\
+  &=\frac{\pi\eta^2}{3}
+   =\frac{s_{\mathrm{tail}}^{-d}}{48}.
+\end{aligned}
+\]
+Scaling leaves KL unchanged.
+Under independent evaluation, the observation KL is thus at
+most $n s_{\mathrm{tail}}^{-d}/48$.
+
+Choose
+$s_{\mathrm{tail}}=(n/\log K)^{1/d}$.
+For $n\ge c_0\log K$ with sufficiently large $c_0$,
+all preceding conditions hold, and the observation KL is at
+most $(1/48)\log K$.
+Lemma~\ref{lb:lem:fano} gives error probability at least $1/2$
+for some hypothesis when $K\ge8$.
+After scaling, every incorrect selection has regret $s\Delta$,
+so the expected regret is at least
+\[
+  \frac{s}{48\tau}
+  \left(\frac{\log K}{n}\right)^{\gamma(p,r)}.
+\]
+
+For each fixed $(n,K)$, the reference marginal is identical
+under all hypotheses and the comparison law, and
+$q_j=0$ for every $j=0,\ldots,K$.
+Revealing $P_0$ and $(q_j)_{j=0}^K$ therefore leaves the
+testing problem and the lower bound unchanged.
+
+\subsection{The First-Moment Endpoint}
+
+For this subsection, define $\cP_{K,1,r}(M_0,B)$ by
+\eqref{eq:reference-moment}--\eqref{eq:contrast-moment} with $p=1$.
+The corresponding constants are
+\[
+  \overline M=M_0+B,\qquad
+  Q=1+\frac{\overline M}{\kappa}.
+\]
+
+\begin{proposition}[Fixed-budget rates at $p=1$]
+\label{prop:first-moment-endpoint}
+Fix $\alpha\in(0,1)$, $2\le r\le\infty$, and $M_0,B>0$.
+There are constants $c,C,c_0>0$, depending only on these
+parameters, such that, for $K\ge8$ and $n\ge c_0\log K$,
+\[
+  c\sqrt{\frac{\log K}{n}}
+  \le
+  \mathfrak R_{\sync}
+  \bigl(n,K;\cP_{K,1,r}(M_0,B)\bigr)
+  \le
+  C\sqrt{\frac{\log K}{n}},
+\]
+and
+\[
+  c\left(\frac{\log K}{n}\right)^{\gamma(1,r)}
+  \le
+  \mathfrak R_{\ind}
+  \bigl(n,K;\cP_{K,1,r}(M_0,B)\bigr)
+  \le
+  C\left(\frac{\log K}{n}\right)^{\gamma(1,r)},
+\]
+where $\gamma(1,r)=(1-1/r)/(3-2/r)$.
+For the class $\cP_{K,1,\infty}(M_0,B)$, the conclusion of
+Corollary~\ref{cor:empirical-sync} also holds with $p=1$.
+\end{proposition}
+
+\begin{proof}
+Every marginal has first absolute moment at most
+$\overline M=M_0+B$, so the quantile bounds and the proof of
+Lemma~\ref{lem:ru-excess} remain valid.
+The synchronized upper-bound proof uses only this quantile
+bound and the second moment of the paired score difference.
+
+For independent evaluation, the variance and relative-bias
+arguments give, with $x=\log(2K)/n$,
+\[
+  C\left\{
+    T^{-(1-1/r)}
+    +T^{1/2}\sqrt{x}
+    +Tx+\sqrt{x}
+  \right\}.
+\]
+Choosing $T=2Q+1+x^{-1/(3-2/r)}$ gives the stated exponent.
+Thus the proofs of Theorems~\ref{thm:sync-upper}
+and~\ref{thm:ind-upper} extend to this endpoint.
+For bounded contrasts, the proof of
+Corollary~\ref{cor:empirical-sync} also applies with the
+first-moment bound.
+
+The construction in Appendix~\ref{app:known-quantiles}
+remains valid at $p=1$ and gives the independent lower bound.
+For the synchronized lower bound, Jensen's inequality gives
+\[
+  \cP_{K,3/2,r}(M_0^{3/2},B)
+  \subseteq
+  \cP_{K,1,r}(M_0,B).
+\]
+The synchronized lower bound in
+Theorem~\ref{thm:main-fixed-budget}, applied to the smaller
+class, is also a lower bound on the larger class.
+\end{proof}
+
+\subsection{Minimax Rates for Two Candidates}
+\label{app:two-candidates}
+
+\begin{twocandidatecorollary}[Two candidates]
+Fix $\alpha\in(0,1)$, $1<p<2$, $2\le r\le\infty$, and $M_0,B>0$.
+There are constants $c,C>0$, depending only on
+$(\alpha,p,r,M_0,B)$, such that, for every integer $n\ge1$,
+\[
+\begin{aligned}
+c n^{-1/2}
+&\le \mathfrak R_{\sync}\bigl(n,2;\cP_{2,p,r}(M_0,B)\bigr)
+\le C n^{-1/2},\\
+c n^{-\gamma(p,r)}
+&\le \mathfrak R_{\ind}\bigl(n,2;\cP_{2,p,r}(M_0,B)\bigr)
+\le C n^{-\gamma(p,r)}.
+\end{aligned}
+\]
+The same inequalities hold for the corresponding minimax risks
+when the class is restricted to $L_j\ge0$, $j=0,1,2$, and selectors
+additionally receive $P_0$ and the lower generalized quantiles
+$(q_0,q_1,q_2)$.
+They also extend to $p=1$ with the class defined in
+Proposition~\ref{prop:first-moment-endpoint}.
+\end{twocandidatecorollary}
+
+\begin{proof}
+Recall $\tau=1-\alpha$, $a=p(1-1/r)$, and $d=p+2-2p/r$, so
+$\gamma(p,r)=a/d$.
+Theorem~\ref{thm:main-fixed-budget} gives the upper bounds for $K=2$
+and sufficiently large $n$. For the remaining finitely many sample
+sizes, regret is at most $2B\tau^{-1/r}$ by
+Lemma~\ref{lem:ES-diameter}; enlarging $C$ covers every $n\ge1$.
+Restricting the class or providing additional information cannot
+increase these upper bounds.
+
+For the lower bounds, let $P_v$, $v\in\{1,2\}$, be two joint laws
+with candidate $v$ uniquely best and common gap $\Delta>0$.
+Let $Q_v$ be their observation laws and $\bar Q$ a common comparison law.
+The total variation distance is
+$\operatorname{TV}(Q_1,Q_2):=\sup_A|Q_1(A)-Q_2(A)|$,
+where $A$ ranges over measurable events.
+If~$\max_v\KL(Q_v\|\bar Q)\le1/32$, Pinsker's inequality and
+the triangle inequality give $\operatorname{TV}(Q_1,Q_2)\le1/4$.
+Binary testing then yields, also for randomized selectors,
+\[
+\max_v\E_{Q_v}
+ [\rho_{\widehat j}(P_v)-\rho_\star(P_v)]
+\ge\frac{\Delta}{2}\{1-\operatorname{TV}(Q_1,Q_2)\}
+\ge\frac{3\Delta}{8}.
+\]
+
+\emph{Synchronized evaluation.}
+For this construction, set $\zeta_0=\tau/2$ and
+$\delta_0=\zeta_0/(8\sqrt n)$.
+Under hypothesis $v\in\{1,2\}$, let $P_v$ be the joint law of
+$L_0=0$ and $L_j=BZ_j$, $j=1,2$, where independent $Z_j$ have
+Bernoulli parameters $\zeta_0-\delta_0\1_{\{j=v\}}$.
+These nonnegative losses satisfy $\E|L_0|^p=0$ and
+$|L_j-L_0|\le B$.
+Their mass at zero exceeds $\alpha$, so $q_0=q_1=q_2=0$.
+Consequently $\rho_j=\E L_j/\tau$, and the common gap is
+$\Delta=B\delta_0/\tau=B/(16\sqrt n)$.
+Let $Q_v=P_v^{\otimes n}$ and let $\bar Q$ be the same observation
+law with $\delta_0=0$. Then
+\[
+\KL(Q_v\|\bar Q)
+\le\frac{n\delta_0^2}{\zeta_0(1-\zeta_0)}
+=\frac{\zeta_0}{64(1-\zeta_0)}
+\le\frac1{64}.
+\]
+The binary bound gives regret at least $(3B/128)n^{-1/2}$.
+
+\emph{Independent evaluation.}
+Use the unscaled tilted-tail family in
+Appendix~\ref{app:known-quantiles} with $K=2$.
+Let $C_p=\int_0^1(1+u)^p\,du$ and choose
+\[
+s_{\mathrm{tail}}=(2/\tau)^{1/p}n^{1/d},
+\qquad
+s=\min\{(M_0/C_p)^{1/p},16B\}>0.
+\]
+Multiply every loss by $s$ and let $P_v$ denote the resulting joint law,
+with common reference marginal $P_0$.
+For every $n\ge1$, $s_{\mathrm{tail}}\ge1$,
+$\pi=s_{\mathrm{tail}}^{-p}\le\tau/2<\tau$, and
+$\eta=\tfrac14s_{\mathrm{tail}}^{p/r-1}\le1/4$,
+so the conditions used in that construction hold.
+Its moment calculation gives
+\[
+\E|L_0|^p=s^pC_p\le M_0,
+\qquad
+\max_{j=1,2}\|L_j-L_0\|_{L^r}\le s/16\le B,
+\]
+including $r=\infty$.
+The losses are nonnegative and their common atom at zero has mass
+$1-\pi>\alpha$, so $q_0=q_1=q_2=0$.
+For $Q_v=\cE_{\ind,n}(P_v)$ and $\bar Q=P_0^{\otimes3n}$,
+the gap and KL calculations in the cited appendix give
+\[
+\begin{aligned}
+\Delta
+&=\frac{s}{24\tau}s_{\mathrm{tail}}^{-a}
+=\frac{s}{24\tau}
+  \left(\frac{\tau}{2}\right)^{1-1/r}n^{-\gamma(p,r)},\\
+\KL(Q_v\|\bar Q)
+&\le \frac{n s_{\mathrm{tail}}^{-d}}{48}
+ = \frac1{48}\left(\frac{\tau}{2}\right)^{d/p}
+ \le \frac1{48}.
+\end{aligned}
+\]
+Since $s$ is positive and independent of $n$, the binary bound gives
+the required independent lower rate.
+
+For each fixed $n$ within either construction, $P_0$ and
+$(q_0,q_1,q_2)=(0,0,0)$ are identical across the two hypotheses.
+Revealing them therefore leaves the testing bounds unchanged.
+The same constructions work at $p=1$; the upper-bound arguments
+extend to this endpoint, including $K=2$, as shown in the proof of
+Proposition~\ref{prop:first-moment-endpoint}.
+\end{proof}
+
+\section{Pairing Each Candidate with the Reference}
+\label{app:reference-pairing}
+
+Let $P_{0j}$ denote the joint law of $(L_0,L_j)$ under $P$.
+For each candidate $j$, observe $n$ independent pairs with law
+$P_{0j}$, independently across candidates. The observation law is
+\begin{equation}
+  \cE_{\mathrm{pair},n}(P)
+  :=\bigotimes_{j=1}^K P_{0j}^{\otimes n}.
+  \label{eq:pair-experiment}
+\end{equation}
+Define $\mathfrak R_{\mathrm{pair}}(n,K;\cP)$ by
+\eqref{eq:fixed-budget-risk}, with selectors based on these pairs.
+
+\begin{corollary}[Pairing each candidate with the reference]
+\label{cor:reference-pairing}
+Fix $\alpha\in(0,1)$, $1<p<2$, and $M_0,B>0$.
+For every $2\le r\le\infty$, $K\ge8$, and $n\ge1$,
+\begin{equation}
+  \mathfrak R_{\mathrm{pair}}
+  \bigl(n,K;\cP_{K,p,r}(M_0,B)\bigr)
+  \asymp
+  \min\!\left\{1,\sqrt{\frac{\log K}{n}}\right\},
+  \label{eq:pair-minimax-rate}
+\end{equation}
+where the comparison constants depend only on
+$(\alpha,p,M_0,B)$.
+The lower bound also holds when the reference marginal $P_0$
+is known exactly.
+Under unit evaluation costs, $N=2Kn$, so equivalently the risk
+is of order $\min\{1,\sqrt{K\log K/N}\}$.
+\end{corollary}
+
+\begin{proof}[Proof of Corollary~\ref{cor:reference-pairing}]
+\textbf{Upper bound.}
+For $n=1$, select any fixed candidate; its regret is at most
+$2B/\tau$ by Lemma~\ref{lem:ES-diameter}.
+For $n\ge2$, proceed as follows.
+Write $(L_{i,0}^{(j)},L_{i,j})$ for pair $i$ associated with
+candidate $j$.  Split each sample of $n$ pairs into two deterministic
+folds of size $m=\lfloor n/2\rfloor$, discarding one pair when
+$n$ is odd.  On the first fold, fit $\widehat q_j$ and
+$\widehat q_0^{(j)}$ by minimizing their respective empirical RU
+objectives over $[-Q,Q]$, with measurable tie-breaking.
+Let $\cF_{\mathrm q}$ be the sigma-field generated by all fitting
+folds.  On the second fold, indexed by $i=1,\ldots,m$, set
+\[
+  D_{i,j}^{\mathrm{pair}}
+  :=\ell(L_{i,j},\widehat q_j)
+    -\ell(L_{i,0}^{(j)},\widehat q_0^{(j)}).
+\]
+The pointwise argument in Lemma~\ref{lem:sync-score-moment}
+bounds these paired scores' conditional second moments by
+$V_{\mathrm{sync}}$.
+With $H_K=\sqrt{V_{\mathrm{sync}}m/\log(2K)}$, define
+\[
+  \widehat\theta_j^{1\to2}
+  :=\frac1m\sum_{i=1}^m\clip{H_K}{D_{i,j}^{\mathrm{pair}}},
+  \qquad
+  \mu_j:=G_{L_j}(\widehat q_j)
+          -G_{L_0}(\widehat q_0^{(j)}).
+\]
+Conditional on $\cF_{\mathrm q}$, the score differences are
+independent over $i$ with mean $\mu_j$.
+The same clipping-and-Bernstein argument as in Theorem~\ref{thm:sync-upper}
+therefore gives
+\[
+  \E_P\!\left[
+    \max_{j\in[K]}
+    |\widehat\theta_j^{1\to2}-\mu_j|
+    \,\middle|\,\cF_{\mathrm q}\right]
+  \le C\sqrt{\frac{\log(2K)}m}.
+\]
+Put $e_j:=G_{L_j}(\widehat q_j)-\rho_j$ and
+$e_0^{(j)}:=G_{L_0}(\widehat q_0^{(j)})-\rho_0$.
+These quantities are nonnegative, and
+\[
+  \mu_j-\theta_j=e_j-e_0^{(j)},
+  \qquad
+  \max_{j\in[K]}|\mu_j-\theta_j|
+  \le\max_{j\in[K]}\max\{e_j,e_0^{(j)}\}.
+\]
+Lemma~\ref{lem:ru-excess}, applied to the $2K$ fitted objectives,
+bounds the expectation on the right by
+$C\sqrt{\log(4K)/m}$.
+Define $\widehat\theta_j^{2\to1}$ by interchanging the folds and set
+$\widehat\theta_j^{\mathrm{pair}}
+:=(\widehat\theta_j^{1\to2}+\widehat\theta_j^{2\to1})/2$.
+The same bound holds in each direction; the triangle inequality gives
+\[
+  \sup_{P\in\cP_{K,p,r}}
+  \E_P\max_{j\in[K]}|\widehat\theta_j^{\mathrm{pair}}-\theta_j|
+  \le C\sqrt{\frac{\log K}{n}}.
+\]
+Select the smallest index minimizing
+$\widehat\theta_j^{\mathrm{pair}}$.
+The deterministic inequality
+$\rho_{\widehat j}-\rho_\star
+\le2\max_{j\in[K]}|\widehat\theta_j^{\mathrm{pair}}-\theta_j|$
+and the deterministic bound $2B/\tau$ prove the upper bound
+for $n\ge2$.  The case $n=1$ follows from $\log K>1$.
+All constants used here depend only on $(\alpha,p,M_0,B)$,
+not on $r$.
+
+\textbf{Lower bound.}
+Use the family in~\eqref{lb:eq:sync-family} with
+$\sigma_{\max}=1$, $\sigma=1/2$, and $\zeta_0=1/2$.
+For the prescribed moment bounds, set
+\[
+  s:=\min\left\{1,
+       \left(\frac{M_0}{M_{0,\mathrm{sync}}}\right)^{1/p},
+       \frac{B}{\sigma}\right\}>0,
+\]
+and let $\widetilde P_v$ and $\widetilde P_\circ$ be the laws
+obtained by multiplying every loss under $P_v^{\mathrm{sync}}$
+and $P_\circ^{\mathrm{sync}}$ by $s$.
+Their reference $p$th moments are at most $M_0$, and all contrasts
+are bounded by $s\sigma\le B$; hence these laws belong to
+$\cP_{K,p,r}$ for every permitted $r$.
+Only the pair marginal indexed by $v$ differs from the comparison
+law.  Tensorization, data processing, invariance of KL under
+positive scaling, and Lemma~\ref{lb:lem:sync-kl} give
+\[
+  \begin{aligned}
+    &\KL\!\left(
+      \cE_{\mathrm{pair},n}(\widetilde P_v)
+      \,\middle\|\,
+      \cE_{\mathrm{pair},n}(\widetilde P_\circ)\right)\\
+    &\qquad
+      =n\sum_{j=1}^K
+        \KL\!\left((\widetilde P_v)_{0j}
+        \,\middle\|\,(\widetilde P_\circ)_{0j}\right)
+      \le4n\delta_0^2.
+  \end{aligned}
+\]
+Choose $\delta_0=\min\{1/4,\sqrt{\log K/(32n)}\}$.
+Then $0<\delta_0\le1/4$ and the last bound is at most
+$(1/8)\log K$ for every $n\ge1$.
+Lemma~\ref{lb:lem:fano} yields error probability at least $1/2$
+for some $v$, including for randomized selectors.
+By Lemma~\ref{lb:lem:bernoulli-es} and positive homogeneity of ES,
+candidate $v$ is uniquely best under $\widetilde P_v$, and every
+other candidate has gap at least $s c_\alpha\sigma\delta_0$.
+Consequently,
+\[
+  \mathfrak R_{\mathrm{pair}}(n,K;\cP_{K,p,r})
+  \ge\frac{s c_\alpha\sigma}{2}\delta_0
+  \ge\frac{s c_\alpha\sigma}{2\sqrt{32}}
+       \min\!\left\{1,\sqrt{\frac{\log K}{n}}\right\}.
+\]
+The constants $s$ and $c_\alpha$ can be chosen independently
+of $r$, $K$, and $n$, proving the stated lower bound.
+The reference law is $\mathsf N(0,s^2)$ under every hypothesis
+and the comparison law.  Revealing it therefore leaves the Fano
+argument unchanged.
+Substituting $n=N/(2K)$ gives the cost formulation.
+\end{proof}
+
+\section{Adaptive Fixed-Confidence Upper Bounds}
+\label{app:fixed-confidence-upper}
+
+When all confidence bounds are valid, elimination gives the
+gap-dependent cost.
+Controlling the expected cost also requires accounting for runs
+in which a confidence bound fails.
+We therefore cap each run and restart with fresh data if it
+returns no decision, choosing the error probabilities so that
+the expected cost of later restarts is summable.
+For a fixed instance with unique best arm, define
+\[
+  \Delta_j:=\rho_j-\rho_{j^\star},\qquad j\in[K],
+  \qquad
+  \Delta_{\min}:=\min_{j\ne j^\star}\Delta_j.
+\]
+Thus $\Delta_{j^\star}=0$ and $\Delta_j>0$ for every $j\ne j^\star$.
+
+Within this section, $R$ indexes a capped run and $h$ a stage within that run;
+$m_h$, $A_h$, $\varepsilon_{R,h}$, and $\beta_{R,h}$ denote the fold size,
+active set, stage error budget, and confidence radius.
+The exponent $\nu$ describes how evaluation counts grow as gaps shrink;
+it is $2$ for synchronized evaluation and $1/\gamma$ for independent evaluation.
+
+\subsection{A Capped Elimination Run}
+
+Fix a nonnegative integer cap $R$, a run-level error budget
+$\varepsilon_R\in(0,1/2)$, and a sufficiently large fixed initial fold
+size $m_0$.  Start with $A_0=[K]$.  At internal stage
+$h=0,\ldots,R$, let $m_h=2^hm_0$ and allocate
+\[
+  \varepsilon_{R,h}
+  :=\frac{\varepsilon_R2^{-(h+1)}}
+  {\sum_{u=0}^R2^{-(u+1)}}.
+\]
+Use two fresh folds of size $m_h$ for each active candidate and the
+reference.  At each stage, use the prescribed-confidence estimator from the
+corresponding upper-bound theorem with $n=2m_h$ and failure probability
+$\varepsilon_{R,h}$, including its confidence-dependent threshold.
+In the synchronized run, set
+\begin{equation}
+  \beta_{R,h}^{\mathrm{sync}}
+  :=C_{\mathrm s}\sqrt{\frac{s_{R,h}}{m_h}},
+  \qquad
+  s_{R,h}:=\log\frac{2K}{\varepsilon_{R,h}}.
+  \label{eq:sync-radius}
+\end{equation}
+In the independent run, set
+\begin{equation}
+  \beta_{R,h}^{\mathrm{ind}}
+  :=C_{\mathrm i}\left(\frac{s_{R,h}}{m_h}\right)^\gamma.
+  \label{eq:ind-radius}
+\end{equation}
+$C_{\mathrm s}$ and $C_{\mathrm i}$ are sufficiently large fixed constants
+inherited from the synchronized and independent deviation bounds.  At stage
+$h$, $\widehat\theta_{j,h}$ denotes the corresponding estimate for arm $j$,
+and $\beta_{R,h}$ denotes $\beta_{R,h}^{\mathrm{sync}}$ or
+$\beta_{R,h}^{\mathrm{ind}}$ according to the experiment.
+Let $c_{\mathrm{dev}}$ be a fixed constant large enough for both
+deviation bounds. The independent bound~\eqref{eq:ind-highprob} uses
+$\log(2(K+1)/\varepsilon_{R,h})\le2s_{R,h}$, so the constants
+$C_{\mathrm i}$ and $c_{\mathrm{dev}}$ absorb the factor of two.
+If $m_h<c_{\mathrm{dev}}s_{R,h}$, make no elimination. Otherwise, update
+\begin{equation}
+  A_{h+1}
+  :=\left\{j\in A_h:
+  \widehat\theta_{j,h}-\beta_{R,h}
+  \le\min_{k\in A_h}
+  (\widehat\theta_{k,h}+\beta_{R,h})
+  \right\}.
+  \label{eq:elimination}
+\end{equation}
+The run returns immediately when one candidate remains.  If more than
+one remains after stage $R$, it returns no decision.
+
+\begin{lemma}[Correct elimination on a good run]
+\label{lem:elimination}
+Suppose that
+$|\widehat\theta_{j,h}-\theta_j|\le\beta_{R,h}$
+for every active arm at every executed stage satisfying
+$m_h\ge c_{\mathrm{dev}}s_{R,h}$.
+Then the best arm is never removed.
+At each such stage, every active arm $j$ with
+$\Delta_j>4\beta_{R,h}$ is removed.
+A run whose cap allows these conditions to hold for every
+remaining suboptimal arm returns the best arm.
+\end{lemma}
+
+\begin{proof}
+At a stage with $m_h<c_{\mathrm{dev}}s_{R,h}$, no arm is removed.
+At any other stage, if $j^\star\in A_h$, every $k\in A_h$ satisfies
+\[
+  \widehat\theta_{j^\star,h}-\beta_{R,h}
+  \le\theta_{j^\star}
+  \le\theta_k
+  \le\widehat\theta_{k,h}+\beta_{R,h}.
+\]
+Hence $j^\star\in A_{h+1}$, and induction shows that the best arm is never
+removed.  If $\Delta_j>4\beta_{R,h}$, then
+\[
+  \widehat\theta_{j,h}-\beta_{R,h}
+  \ge\theta_j-2\beta_{R,h}
+  >\theta_{j^\star}+2\beta_{R,h}
+  \ge\widehat\theta_{j^\star,h}+\beta_{R,h},
+\]
+so $j$ is removed.
+\end{proof}
+
+\subsection{Restarts with Summable Error Probabilities}
+
+Let
+\[
+  \varepsilon_R:=\frac{7\delta}{8}\,2^{-3(R+1)},
+  \qquad R=0,1,2,\ldots.
+\]
+Run the capped procedures independently in increasing order of $R$,
+always restarting from all candidates with fresh data, and stop at the
+first returned candidate.  Since
+$\sum_R\varepsilon_R<\delta$, a wrong output has probability at most
+$\delta$ by Lemma~\ref{lem:elimination}.
+
+Put
+\begin{align}
+  A_\delta&:=\log\frac{16K}{\delta},
+  &
+  \Lambda(P,\delta)
+  &:=A_\delta+\log\left(e+\frac1{\Delta_{\min}}\right),
+  \label{eq:restart-logs}\\
+  \mathcal L(P,\delta)
+  &:=1+\log\left(e+\frac1{\Delta_{\min}}\right)
+  +\log(e+A_\delta).
+  \notag
+\end{align}
+
+\begin{lemma}[Deterministic restart threshold]
+\label{lem:restart-threshold}
+There are constants $c_1,c_2>0$, depending only on fixed class and radius
+constants, and, for every $\nu>0$, a constant $C_\nu<\infty$, depending only
+on $\nu$ and those constants, with the following property.  Define
+\begin{equation}
+  R_\nu:=\min\left\{R\ge0:
+  2^Rm_0\ge c_1\Delta_{\min}^{-\nu}(A_\delta+R+1)
+  \right\}.
+  \label{eq:Rbeta}
+\end{equation}
+Then $R_\nu<\infty$, its defining inequality holds for every
+$R\ge R_\nu$, and
+\begin{equation}
+  R_\nu
+  \le C_\nu\left\{
+  1+\log\left(e+\frac1{\Delta_{\min}}\right)
+  +\log(e+A_\delta)
+  \right\}
+  =C_\nu\mathcal L(P,\delta).
+  \label{eq:Rbeta-bound}
+\end{equation}
+Moreover, uniformly for $h\le R$,
+\begin{equation}
+  s_{R,h}\le A_\delta+c_2(R+1).
+  \label{eq:sRh-bound}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Because $\sum_{u=0}^R2^{-(u+1)}\le1$ and
+$\varepsilon_R=(7\delta/8)2^{-3(R+1)}$,
+$\varepsilon_{R,h}\ge\varepsilon_R2^{-(h+1)}$, which proves
+\eqref{eq:sRh-bound} for a numerical $c_2$.  The sequence
+$2^R/(A_\delta+R+1)$ is nondecreasing, so the defining inequality persists
+at every larger cap.
+
+Set
+$\omega:=\max\{1,c_1m_0^{-1}\Delta_{\min}^{-\nu}\}$,
+$A:=A_\delta+1\ge1$, and
+$\overline R:=\lceil2\log_2(4\omega A)\rceil$.  Then
+$2^{\overline R}\ge16\omega^2A^2$ and
+$A+\overline R\le10\omega A$.  Therefore
+\[
+  2^{\overline R}
+  \ge \omega(A_\delta+\overline R+1)
+  \ge c_1m_0^{-1}\Delta_{\min}^{-\nu}
+      (A_\delta+\overline R+1).
+\]
+Multiplying by $m_0$ verifies the defining inequality at $\overline R$, so
+$R_\nu\le\overline R$.  The definitions of $\omega$ and $A$ then give
+\eqref{eq:Rbeta-bound}.
+\end{proof}
+
+Lemma~\ref{lem:ES-diameter} bounds every gap by a class-dependent
+constant.  Hence the arm-specific sample thresholds below also imply
+the preliminary requirement $m_h\ge c_{\mathrm{dev}}s_{R,h}$ after constants are
+enlarged.
+
+\begin{lemma}[Generic restarted elimination bound]
+\label{lem:generic-racing}
+Let $\mathsf H_{R,h}$ denote the complete history before stage $h$
+of run $R$, including earlier runs and the algorithm's randomization.
+Suppose that, for fixed $C,\nu>0$ and every unique-best instance
+$P\in\cP$, each executed stage with
+$m_h\ge c_{\mathrm{dev}}s_{R,h}$ satisfies, almost surely,
+\[
+  \Pp_P\!\left(
+    \max_{j\in A_h}|\widehat\theta_{j,h}-\theta_j|
+    >\beta_{R,h}
+    \,\middle|\,\mathsf H_{R,h}
+  \right)
+  \le\varepsilon_{R,h},
+  \qquad
+  \beta_{R,h}\le C(s_{R,h}/m_h)^{1/\nu}.
+\]
+Then the restart schedule is $\delta$-PAC on the unique-best
+instances in $\cP$.  For every such $P$, it stops almost surely and satisfies
+\begin{equation}
+  \E_PN
+  \le C_\nu\,\mathcal L(P,\delta)\Lambda(P,\delta)
+  \sum_{j\ne j^\star}\Delta_j^{-\nu}+C_\nu K.
+  \label{eq:generic-adaptive-upper}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+We separate the argument into correctness, the cost of good capped runs,
+and the tail cost of later restarts.
+Let $\mathcal R_R$ be the event that run $R$ is reached.
+Let $\mathcal G_R$ be the event that, at every executed stage $h$
+of run $R$ satisfying $m_h\ge c_{\mathrm{dev}}s_{R,h}$,
+$|\widehat\theta_{j,h}-\theta_j|\le\beta_{R,h}$
+for all $j\in A_h$.
+Define $\mathcal B_R:=\mathcal R_R\cap\mathcal G_R^c$.
+The conditional coverage bound and the stagewise error allocation give
+$\Pp(\mathcal B_R)\le\varepsilon_R\Pp(\mathcal R_R)\le\varepsilon_R$.
+A wrong output can occur only on some $\mathcal B_R$, so its probability is
+at most $\sum_R\varepsilon_R<\delta$.
+
+Let $R_\nu$ be from Lemma~\ref{lem:restart-threshold} and put
+$H_\nu:=A_\delta+c_2(R_\nu+1)$.
+For each $j\ne j^\star$, set
+$m_{j,\nu}^\star:=C_0\Delta_j^{-\nu}H_\nu$, with $C_0$ sufficiently large.
+On a good run,
+\[
+  m_h\ge C_0\Delta_j^{-\nu}s_{R,h}
+  \quad\Longrightarrow\quad
+  \beta_{R,h}\le C C_0^{-1/\nu}\Delta_j\le\frac{\Delta_j}{8},
+\]
+where the preliminary condition $m_h\ge c_{\mathrm{dev}}s_{R,h}$ follows from
+the preceding bound on the gaps.  Lemma~\ref{lem:elimination} therefore removes
+arm $j$.
+
+For $R\le R_\nu$, \eqref{eq:sRh-bound} and geometric growth of $m_h$ bound
+the cumulative evaluations of arm $j$ on a good run by
+$C\min\{2^Rm_0,m_{j,\nu}^\star\}$.
+Before stopping on a good run, the best arm remains active,
+$S_h:=A_h\setminus\{j^\star\}$ is nonempty, and
+$|A_h|+1=|S_h|+2\le3|S_h|$.
+Thus, after absorbing the fixed two-fold factor, the best-arm and reference
+costs can be charged to active suboptimal arms.  All good runs with
+$R\le R_\nu$ therefore cost at most
+\[
+  C(1+R_\nu)\sum_{j\ne j^\star}m_{j,\nu}^\star.
+\]
+
+With the constant $c_1$ in Lemma~\ref{lem:restart-threshold} chosen large
+enough, every good run with cap $R\ge R_\nu$ returns the best arm.  Hence, for
+$R>R_\nu$,
+\[
+  \mathcal R_R\subseteq\mathcal B_{R-1},
+  \qquad
+  \Pp(\mathcal R_R)\le\varepsilon_{R-1}.
+\]
+The events $\mathcal R_R$ are decreasing, so
+$\Pp(\text{the procedure never stops})
+=\lim_R\Pp(\mathcal R_R)=0$.
+A capped run with cap $R$ costs at most $CK2^Rm_0$.
+Combining the costs of good and bad runs with $R\le R_\nu$
+and all runs with $R>R_\nu$ gives
+\begin{align*}
+  \E_PN
+  &\le C(1+R_\nu)\sum_{j\ne j^\star}m_{j,\nu}^\star
+  +CKm_0\sum_{R\le R_\nu}2^R\varepsilon_R
+  +CKm_0\sum_{R>R_\nu}2^R\varepsilon_{R-1}.
+\end{align*}
+Both series are bounded because
+$\varepsilon_R=(7\delta/64)2^{-3R}$.  Finally,
+Lemma~\ref{lem:restart-threshold} gives
+$R_\nu\le C_\nu\mathcal L(P,\delta)$ and
+$H_\nu\le C_\nu\Lambda(P,\delta)$.  Substituting the definition of
+$m_{j,\nu}^\star$ proves \eqref{eq:generic-adaptive-upper}.
+\end{proof}
+
+\begin{corollary}[Restarted elimination upper bounds]
+\label{cor:racing-upper}
+Both restarted procedures are $\delta$-PAC on the unique-best instances in
+$\cP$.  For every such $P$, they stop almost surely and satisfy
+\begin{align}
+  \E_PN_{\sync}
+  &\le C\,\mathcal L(P,\delta)\Lambda(P,\delta)
+  \sum_{j\ne j^\star}\Delta_j^{-2}+CK,
+  \label{eq:sync-adaptive-upper}
+  \\
+  \E_PN_{\ind}
+  &\le C\,\mathcal L(P,\delta)\Lambda(P,\delta)
+  \sum_{j\ne j^\star}\Delta_j^{-1/\gamma}+CK.
+  \label{eq:ind-adaptive-upper}
+\end{align}
+\end{corollary}
+
+\begin{proof}
+Each stage uses fresh data independent of the preceding history.
+Conditional on that history, Theorems~\ref{thm:sync-upper}
+and~\ref{thm:ind-upper} therefore provide the coverage required
+by Lemma~\ref{lem:generic-racing}.
+When $m_h\ge c_{\mathrm{dev}}s_{R,h}$, the synchronized radius
+\eqref{eq:sync-radius} is at most a constant multiple of
+$(s_{R,h}/m_h)^{1/2}$.  Apply Lemma~\ref{lem:generic-racing} first with
+$\nu=2$, then with $\nu=1/\gamma$ and the independent radius
+\eqref{eq:ind-radius}.
+\end{proof}
+
+\section{Fixed-Confidence Lower Bounds}
+\label{app:fixed-confidence-lower}
+
+The lower-bound argument first converts the $\delta$-PAC requirement into
+armwise information constraints.  It then applies the noisy-contrast family to
+synchronized heterogeneous gaps and the remote-tail family to independent
+evaluation.  The independent lower bound matches on equal or comparable-gap
+classes; matching for arbitrary heterogeneous gaps remains open.
+
+\subsection{Adaptive Information Inequality}
+
+The next lemma gives a conditional-kernel version of the standard
+bandit change-of-measure argument
+\citep[Lemma~1]{kaufmann2016complexity}.
+We include a proof for the present observation model.
+
+\begin{lemma}[Adaptive change of measure]
+\label{lem:adaptive-com}
+Consider data distributions $P,Q$ under the same sampling and stopping rules.
+Let $T$ be the stopping time, assumed almost surely finite under both
+distributions.  Let $\mathsf H_t$ contain the algorithm's random seed and the
+actions, observations, and stopping indicators through round $t$.
+The seed has the same law under $P$ and $Q$ and is independent
+of the underlying loss samples.
+Let $A_t$ be the action or arm subset determined by
+$\mathsf H_{t-1}$, and let
+$P_{A_t}(\cdot\mid\mathsf H_{t-1})$ and
+$Q_{A_t}(\cdot\mid\mathsf H_{t-1})$
+be the conditional observation kernels.
+For a terminal decision $\widehat j$ and an event $E$ measurable at stopping,
+the data-processing inequality gives
+\begin{equation}
+  \operatorname{kl}(\Pp_P(E),\Pp_Q(E))
+  \le\E_P\sum_{t\le T}
+  \KL(P_{A_t}(\cdot\mid\mathsf H_{t-1})
+  \|Q_{A_t}(\cdot\mid\mathsf H_{t-1})).
+  \label{eq:adaptive-kl}
+\end{equation}
+In particular, suppose that, almost surely under $P$, the two
+conditional observation kernels coincide whenever $j\notin A_t$,
+and their KL divergence is at most $\kappa_j$ whenever $j\in A_t$.
+If $N_j$ counts the observations containing $j$ up to stopping, then
+\begin{equation}
+  \kappa_j\E_PN_j
+  \ge\operatorname{kl}(\Pp_P(E),\Pp_Q(E)).
+  \label{eq:adaptive-count}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Let $T_m=T\wedge m$.  The finite-horizon chain rule, conditional on the
+predictable actions, gives
+\[
+  \KL(\operatorname{Law}_P(\mathsf H_{T_m})
+  \|\operatorname{Law}_Q(\mathsf H_{T_m}))
+  =\E_P\sum_{t=1}^{T_m}\KL(P_{A_t}\|Q_{A_t}).
+\]
+Set $E_m=E\cap\{T\le m\}$.  Its indicator is measurable with respect to
+$\mathsf H_{T_m}$, so data processing gives the analogue of
+\eqref{eq:adaptive-kl} for $E_m$.  Almost-sure stopping implies
+$\Pp_P(E_m)\to\Pp_P(E)$ and $\Pp_Q(E_m)\to\Pp_Q(E)$.  Lower
+semicontinuity of binary relative entropy and monotone convergence on
+the right give \eqref{eq:adaptive-kl}.  If only observations containing
+$j$ differ, the right-hand side is at most $\kappa_j\E_PN_j$, proving
+\eqref{eq:adaptive-count}.
+\end{proof}
+
+\subsection{Synchronized Heterogeneous-Gap Lower Bound}
+
+Fix $\sigma>0$ and use the function $\Psi_\sigma$ from
+Lemma~\ref{lb:lem:bernoulli-es}.  On $[1/4,1/2]$, its increments are
+comparable to $\sigma\abs{\zeta-\zeta'}$.
+
+\begin{theorem}[Synchronized lower bound for prescribed gaps]
+\label{thm:sync-adaptive-lower}
+Fix $\delta\in(0,1/4)$.
+There are fixed class constants and a constant $c>0$,
+independent of $\delta$, such that, for every sufficiently small gap vector
+$(\Delta_j)_{j=2}^K$, one can construct an instance $P$ with best arm
+$1$ and suboptimality gaps exactly $(\Delta_j)_{j=2}^K$ for which every
+$\delta$-PAC synchronized algorithm satisfies
+\begin{equation}
+  \E_PN
+  \ge c\sigma^2\sum_{j=2}^K
+  \Delta_j^{-2}\log\frac1\delta.
+  \label{eq:sync-adaptive-lower}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Choose $\zeta_\star=3/8$. For each $j\ge2$, choose $u_j\in(0,1/8)$
+so that
+\[
+  \Psi_\sigma(\zeta_\star+u_j)-\Psi_\sigma(\zeta_\star)=\Delta_j.
+\]
+For sufficiently small $\Delta_j$, existence follows from continuity
+and strict monotonicity; Lemma~\ref{lb:lem:bernoulli-es} also gives
+$u_j\asymp\Delta_j/\sigma$.
+Draw $C\sim\mathsf N(0,1)$ and, independently of $C$, mutually
+independent signs $Z_1,\ldots,Z_K\in\{-1,1\}$ with
+\[
+  \Pp(Z_1=1)=\zeta_\star,
+  \qquad
+  \Pp(Z_j=1)=\zeta_\star+u_j,\quad j=2,\ldots,K.
+\]
+Set
+\[
+  L_0=C,\qquad L_j=C+\sigma Z_j,\quad j\in[K].
+\]
+This instance belongs to a fixed class with constants independent of $K$.
+
+For each $j\ge2$, define $Q^{(j)}$ by changing
+$\Pp(Z_j=1)$ to $\zeta_\star-u_j$ and leaving the other
+distributions unchanged. Arm $j$ is then uniquely best.
+An observation containing arm $j$ has one-step KL divergence at
+most, for a fixed numerical constant $C_{\mathrm{kl}}$,
+\[
+  \operatorname{kl}(\zeta_\star+u_j,\zeta_\star-u_j)
+  \le C_{\mathrm{kl}}u_j^2
+  \lesssim \Delta_j^2/\sigma^2,
+\]
+whereas observations excluding arm $j$ have identical laws.  For
+$E=\{\widehat j=1\}$, the PAC property gives
+$\Pp_P(E)\ge1-\delta$ and $\Pp_{Q^{(j)}}(E)\le\delta$.  Applying
+Lemma~\ref{lem:adaptive-com} yields
+\[
+  \E_PN_j
+  \ge c\sigma^2\Delta_j^{-2}
+  \operatorname{kl}(1-\delta,\delta)
+  \ge c'\sigma^2\Delta_j^{-2}\log\frac1\delta.
+\]
+Summing the armwise bounds and using
+$N\ge\sum_{j=2}^K N_j$ proves the theorem.
+\end{proof}
+
+\subsection{Independent Comparable-Gap Lower Bound}
+
+For $s_{\mathrm{tail}}\ge1$, retain $A$, $\pi$, and $b$ from
+Appendix~\ref{app:fixed-budget-lower} and extend~\eqref{lb:eq:F01} to
+$t\in\{0,1,2\}$ by
+\[
+  F_t:=(1-\pi)\mathsf N(0,1)
+  +\pi\mathsf N(A-tb,s_{\mathrm{tail}}^2).
+\]
+Introducing the mixture label and applying the data-processing
+inequality gives
+\begin{equation}
+  \KL(F_0\|F_2)
+  \le2\pi b^2/s_{\mathrm{tail}}^2=2s_{\mathrm{tail}}^{-d}.
+  \label{eq:F02-kl}
+\end{equation}
+
+\begin{lemma}[Moment bounds and ES gaps for $F_0,F_1,F_2$]
+\label{lem:F012-membership-gap}
+There are fixed constants $0<c\le C<\infty$,
+$M_{0,3},B_3$, and
+$s_{\mathrm{tail},3}<\infty$, depending only on $(\alpha,p,r)$, such that
+for every $s_{\mathrm{tail}}\ge s_{\mathrm{tail},3}$, any collection consisting of reference
+marginal $F_0$ and $K$ candidate marginals chosen from
+$\{F_0,F_1,F_2\}$ admits a common coupling satisfying the contrast
+bounds in $\cP_{K,p,r}(M_{0,3},B_3)$, uniformly in $K$.  Moreover,
+\[
+  c\pi b\le\ES_\alpha(F_0)-\ES_\alpha(F_1)\le C\pi b,
+  \qquad
+  c\pi b\le\ES_\alpha(F_1)-\ES_\alpha(F_2)\le C\pi b.
+\]
+\end{lemma}
+
+\begin{proof}
+Draw $I_{\mathrm{rem}}\sim\operatorname{Bernoulli}(\pi)$ and
+$W\sim\mathsf N(0,1)$ independently.
+On $\{I_{\mathrm{rem}}=0\}$, set all arms equal to $W$;
+on $\{I_{\mathrm{rem}}=1\}$, set the reference to
+$A+s_{\mathrm{tail}}W$ and a level-$t$ arm to
+$A-tb+s_{\mathrm{tail}}W$.  Since $b=o(s_{\mathrm{tail}})$ for finite $r$ and $b=1$ for
+$r=\infty$, $A-2b\ge2s_{\mathrm{tail}}$ for all sufficiently large $s_{\mathrm{tail}}$.  The moment
+and quantile-bound arguments of Lemma~\ref{lb:lem:remote-membership}
+are therefore uniform over $t\in\{0,1,2\}$.  The largest contrast is
+$2b$ on an event of probability $\pi$, giving
+$\pi(2b)^r=2^r$ for finite $r$ and essential supremum two for
+$r=\infty$.
+
+For the ES gaps, couple $Z_t\sim F_t$ and $Z_{t+1}\sim F_{t+1}$
+for $t=0,1$ so that $Z_t=Z_{t+1}+bI_{\mathrm{rem}}$.  The upper dual bound is $\pi b/\tau$.  For the lower
+bound, use the dual optimizer of $Z_{t+1}$ as in
+Lemma~\ref{lb:lem:remote-es}.  The remote center is at least
+$A-2b\ge2s_{\mathrm{tail}}$, while all quantiles remain in a fixed compact interval, so
+the conditional exceedance probability is bounded below by a positive
+constant.
+\end{proof}
+
+\begin{theorem}[Independent adaptive lower bound for comparable gaps]
+\label{thm:ind-adaptive-lower}
+Fix $\delta\in(0,1/4)$.
+There are fixed class constants and a constant $c>0$,
+independent of $\delta$, such that, for every sufficiently small $\Delta>0$ and $K\ge2$, there
+is an independent-evaluation instance $P$ with $K-1$ suboptimal arms, all
+with gaps comparable to $\Delta$, on which every $\delta$-PAC algorithm
+satisfies
+\begin{equation}
+  \E_PN
+  \ge c(K-1)\Delta^{-1/\gamma}\log\frac1\delta.
+  \label{eq:ind-equal-lower}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Choose $s_{\mathrm{tail}}$ so that $\Delta\asymp\pi b=s_{\mathrm{tail}}^{-a}$, equivalently
+$s_{\mathrm{tail}}^d\asymp\Delta^{-1/\gamma}$.  Let the reference have marginal $F_0$,
+let arm one have marginal $F_1$, and let each arm $j\ge2$ have marginal
+$F_0$.  Lemma~\ref{lem:F012-membership-gap} places this base instance
+and the alternatives below in one fixed class, and all suboptimal gaps
+are comparable to $\Delta$.
+
+For each $j\ge2$, define $Q^{(j)}$ by changing only arm $j$ from $F_0$
+to $F_2$.  Arm $j$ is uniquely best, and \eqref{eq:F02-kl} bounds each
+observation's KL divergence by $2s_{\mathrm{tail}}^{-d}$.  With
+$E=\{\widehat j=1\}$, Lemma~\ref{lem:adaptive-com} gives
+\[
+  2s_{\mathrm{tail}}^{-d}\E_PN_j
+  \ge\operatorname{kl}(1-\delta,\delta)
+  \ge c\log\frac1\delta.
+\]
+Thus $\E_PN_j\ge cs_{\mathrm{tail}}^d\log(1/\delta)$ for each $j\ge2$.
+Summing these bounds and using $N\ge\sum_{j=2}^K N_j$ and
+$s_{\mathrm{tail}}^d\asymp\Delta^{-1/\gamma}$ proves
+\eqref{eq:ind-equal-lower}.
+\end{proof}
+
+\begin{corollary}[Evaluation counts for comparable ES gaps]
+\label{cor:gap-exponent}
+There exist fixed $c_-,c_+>0$ and a sequence of classes
+with the same numerical constants such that, for all sufficiently small
+$\Delta$ and $\delta\in(0,1/4)$,
+\begin{align*}
+  \mathfrak C_{\mathrm{sync}}
+  (\delta;\cQ_K^{\mathrm{eq}}(\Delta;c_-,c_+))
+  &=\widetilde\Theta\left(
+  K\Delta^{-2}\log\frac1\delta\right),\\
+  \mathfrak C_{\mathrm{ind}}
+  (\delta;\cQ_K^{\mathrm{eq}}(\Delta;c_-,c_+))
+  &=\widetilde\Theta\left(
+  K\Delta^{-1/\gamma}\log\frac1\delta\right).
+\end{align*}
+Here $\widetilde\Theta$ suppresses additional logarithmic or
+iterated-logarithmic factors in $K$, $1/\delta$, and $1/\Delta$, beyond the
+displayed $\log(1/\delta)$.  The powers of $\Delta$ match; optimizing the
+additional logarithmic factors remains open.
+\end{corollary}
+
+\begin{proof}
+For the synchronized construction, take equal base gaps of order $\Delta$.
+Lemma~\ref{lb:lem:bernoulli-es} then keeps every positive gap under a
+one-arm alternative within fixed multiples of $\Delta$.
+For the independent construction, Lemma~\ref{lem:F012-membership-gap}
+makes both consecutive gaps among $F_0,F_1,F_2$ of order
+$\pi b\asymp\Delta$, and hence the same holds for every positive gap
+under a one-arm alternative.
+Thus fixed $c_-,c_+$ can be chosen so that all base and alternative
+instances in both constructions belong to
+$\cQ_K^{\mathrm{eq}}(\Delta;c_-,c_+)$.
+Take the maxima of the reference-moment and contrast bounds for the synchronized
+and independent hard families.  Both lower constructions then lie in the same
+fixed class, while the uniform elimination upper bounds apply to that class.
+Combining the corresponding upper and lower bounds proves the claim.
+\end{proof}
+
+\begin{remark}[Boundary of the independent adaptive lower bound]
+The upper bound \eqref{eq:ind-adaptive-upper} holds for arbitrary gap
+vectors, whereas Corollary~\ref{cor:gap-exponent} gives a matching lower
+bound only on equal or comparable-gap bands.  In the remote construction, a tail component of mass $\pi$
+and scale $s_{\mathrm{tail}}$ shifted by $b_j$ gives
+$\Delta_j\asymp\pi b_j$ and, writing $\kappa_j$ for the
+corresponding per-arm KL divergence,
+$\kappa_j\lesssim\pi b_j^2/s_{\mathrm{tail}}^2$.
+Choosing these parameters so that both moment bounds are attained
+up to constants gives $\pi\asymp s_{\mathrm{tail}}^{-p}$ and
+$b_j\asymp s_{\mathrm{tail}}^{p/r}$ for $r<\infty$,
+with $b_j\asymp1$ for $r=\infty$.
+Hence $\kappa_j\lesssim\Delta_j^{1/\gamma}$ at essentially
+one gap scale.
+Using a separate tail component for each candidate, with mass
+$\pi_j$ and scale $s_{\mathrm{tail},j}$ satisfying
+$\pi_js_{\mathrm{tail},j}^p\asymp1$, would contribute
+$\sum_j\pi_js_{\mathrm{tail},j}^p\asymp K$ to the common
+reference moment, violating a fixed class constant.
+A matching lower bound for arbitrary gap vectors would require
+a reference construction with tail components at several scales
+or a different information argument.
+\end{remark}
+
+\section{Two-Fold Estimators and Fixed Threshold Multipliers}
+\label{app:estimator-refinements}
+
+The following corollaries cover symmetric two-fold estimation
+and winsorization with a fixed threshold multiplier.
+These implementations preserve the minimax exponents.
+For $n\ge2$, let $m=\lfloor n/2\rfloor$ and form two deterministic
+folds $\mathcal I_1$ and $\mathcal I_2$, each of size $m$,
+discarding one observation per model when $n$ is odd.
+
+\begin{corollary}[Symmetric two-fold synchronized evaluation]
+\label{cor:symmetric-two-fold}
+Let $\widehat\theta_j^{1\to2}$ be the synchronized estimator from
+Appendix~\ref{app:sync-upper}, with RU minimizers fitted on $\mathcal I_1$, scores
+evaluated on $\mathcal I_2$, and clipping level
+$H_K=\sqrt{V_{\mathrm{sync}}m/\log(2K)}$.
+Define $\widehat\theta_j^{2\to1}$ by interchanging the two folds,
+and set
+$\widehat\theta_j^{\mathrm{sym}}=
+(\widehat\theta_j^{1\to2}+\widehat\theta_j^{2\to1})/2$.
+There are constants $0<c,C<\infty$, depending only on the fixed class
+constants, such that, for $n\ge c\log(2K)$,
+\begin{equation}
+  \sup_{P\in\cP_{K,p,r}}\E_P\max_{j\le K}
+  |\widehat\theta_j^{\mathrm{sym}}-\theta_j(P)|
+  \le C\sqrt{\frac{\log(2K)}n}.
+  \label{eq:symmetric-two-fold-expected}
+\end{equation}
+Its selector has expected simple regret at most
+$C\sqrt{\log(2K)/n}$.
+For $\delta\in(0,1/2)$ and $n\ge c\log(4K/\delta)$, replacing
+$\log(2K)$ in the clipping threshold by $\log(4K/\delta)$ gives
+the deviation bound~\eqref{eq:sync-highprob} for
+$(\widehat\theta_j^{\mathrm{sym}})_{j\in[K]}$,
+with logarithmic factor $\log(4K/\delta)$.
+\end{corollary}
+
+\begin{proof}
+Each direction obeys Theorem~\ref{thm:sync-upper}.  The triangle inequality
+controls their average in expectation, and allocating failure probability
+$\delta/2$ to each direction gives the deviation claim.  Each fitting fold
+remains independent of its evaluation fold.
+\end{proof}
+
+\begin{corollary}[Fixed deterministic winsorization multiplier]
+\label{cor:fixed-threshold-multiplier}
+Fix $\lambda>0$ independently of $n$, $K$, the data, and the selected arm.
+Set
+$T_{\lambda,K}:=2Q+1+\lambda\{m/\log(2(K+1))\}^{1/d}$.
+Let $\widehat\theta_j^{\lambda,1\to2}$ denote the estimator in
+\eqref{eq:ind-estimator}, with RU minimizers fitted on $\mathcal I_1$, scores
+evaluated on $\mathcal I_2$, and threshold $T_{\lambda,K}$.  Define
+$\widehat\theta_j^{\lambda,2\to1}$ analogously and set
+\[
+  \widehat\theta_j^{\lambda,\mathrm{sym}}
+  :=\frac{\widehat\theta_j^{\lambda,1\to2}
+  +\widehat\theta_j^{\lambda,2\to1}}{2}.
+\]
+There is a constant $C_\lambda<\infty$, depending only on $\lambda$ and the
+fixed class constants, such that the following bound holds for either
+$\widehat\theta_j^{\lambda,1\to2}$
+or $\widehat\theta_j^{\lambda,\mathrm{sym}}$; write
+$\widehat\theta_j^\lambda$ for the selected version:
+\begin{equation}
+  \sup_{P\in\cP_{K,p,r}}\E_P\max_{j\le K}
+  |\widehat\theta_j^\lambda-\theta_j(P)|
+  \le C_\lambda\left\{\frac{\log(2K)}n\right\}^{\gamma(p,r)}.
+  \label{eq:fixed-threshold-expected}
+\end{equation}
+For $\delta\in(0,1/2)$, replace $\log(2(K+1))$ in
+$T_{\lambda,K}$ by $\log(4(K+1)/\delta)$.
+Then, for either estimator version and every $P\in\cP_{K,p,r}$,
+\[
+  \Pp_P\!\left(
+    \max_{j\le K}
+    |\widehat\theta_j^\lambda-\theta_j(P)|
+    >C_\lambda
+    \left\{\frac{\log(4(K+1)/\delta)}{n}\right\}^{\gamma(p,r)}
+  \right)\le\delta.
+\]
+\end{corollary}
+
+\begin{proof}
+Put $x=\log(2(K+1))/m$. The bound on estimation error
+\eqref{eq:ind-master} is
+$C\{T^{-a}+T^{1-p/2}x^{1/2}+Tx+x^{1/2}\}$.  For $x\le1$, the stated
+threshold is within fixed $\lambda$-dependent multiples of $x^{-1/d}$;
+the first two terms are $O_\lambda(x^\gamma)$, while
+$1-1/d-\gamma=(1-p/r)/d>0$ and $\gamma<1/2$ make the remaining terms no
+larger.  If $x>1$, the threshold, winsorized scores, and targets are bounded by
+fixed class- and $\lambda$-dependent constants, which are absorbed by
+$x^\gamma\ge1$.  The
+expected bound for the symmetric version follows by the triangle inequality.
+For the high-probability claim, put
+$x_\delta=\log(4(K+1)/\delta)/m$, and let $c_{\mathrm{ind}}$
+denote the constant $c$ in Theorem~\ref{thm:ind-upper}.
+When $x_\delta\le2/c_{\mathrm{ind}}$, repeat its proof with
+the modified threshold.
+The Bernstein, RU-excess, and relative winsorization-bias bounds
+give the same rate, with constants that may also depend on $\lambda$.
+Apply these bounds with error probability $\delta/2$ in each
+fold direction and take a union bound.
+Otherwise, the same deterministic bound is absorbed by
+$x_\delta^\gamma$, after enlarging $C_\lambda$.
+\end{proof}
+
+\section{Controlled Experiments}
+\label{app:confirmatory-protocol}
+
+\subsection{Scaling with Bounded Contrasts}
+\label{app:direct-slope-comparison}
+
+\paragraph{Design and inference.}
+For $K=8$, $p=1.4$, $r=\infty$, and $\alpha=0.95$, we use the
+noisy-contrast and remote-tail families from
+Appendix~\ref{app:fixed-budget-lower}, with a common marginal
+$p$th-moment bound of $2.4299107478$ and $B=1$.
+In the independent family, $b=1$, $A=4s_{\mathrm{tail}}$, and
+$\pi=(1-\alpha)^{(p+2)/2}s_{\mathrm{tail}}^{-p}$.
+The symmetric two-fold rules in Appendix~\ref{app:estimator-refinements}
+use $\lambda=2$ for independent sampling. The total budget is
+$N=(K+1)n$, including the reference.
+A separate pilot fixes five budgets for each protocol at each of
+six gaps from $0.015$ to $0.045$. Each of these 60 cells uses
+8,000 fresh replications for the analysis in Figure~\ref{fig:confirmatory-summary}.
+
+Weighted isotonic regression fits PCS against budget, with replication
+counts as weights. Interpolation in $\log N$ gives target budgets,
+and least-squares slopes use $\log(1/\Delta)$ as the predictor.
+Bonferroni-adjusted Clopper--Pearson bands across the 60 cells
+\citep{clopper1934use} are passed through the same order-preserving fit and
+interpolation. The upper band crosses first, giving the lower
+budget bound. The slope is linear in the fitted log budgets, so its
+bounds follow by choosing interval endpoints according to the sign
+of each centered predictor. The difference interval is
+$[b_{\ind}^--b_{\sync}^+,\,b_{\ind}^+-b_{\sync}^-]$. The intervals
+jointly cover slopes of the isotonic-interpolated grid PCS curves
+with probability at least 95\%, conditional on the pilot.
+The difference interval is positive for each gap range at both
+PCS targets ($0.90$ and $0.95$). The supplement records the frozen design, counts,
+simulation reductions, and full slope and crossing results.
+
+\paragraph{Finite-gap explanation.}
+Let $V_k=\tau^{-2}\Var[(L-q_k)_+]$ for $L\sim F_k$,
+where $F_0,F_1$ are the ordinary and best-candidate marginals
+and $q_k$ is the population quantile.
+The population-quantile difference of independent mean RU scores
+has variance $(V_0+V_1)/n$. The proxy $(V_0+V_1)/\Delta^2$ keeps
+its standard deviation proportional to the gap. The proxy slope
+is $2.658$ over the six gaps, close to the observed $2.636$.
+At the tested remote scales, the quantile thresholds and unit
+shift remain appreciable when computing the mixture's
+positive-part moments. As $s_{\mathrm{tail}}\to\infty$,
+$\Delta\asymp s_{\mathrm{tail}}^{-p}$ and
+$V_0+V_1\asymp s_{\mathrm{tail}}^{2-p}$ give the limiting
+budget exponent $(p+2)/p=17/7$.
+At the tested 90\% PCS target budgets, the probability of an
+independent fold missing the remote component is below $10^{-86}$.
+The supplement's reproduction map locates the normalized budget curves.
+The \texttt{experiments/finite\_gap} directory gives the moment
+calculations and sensitivity to the ES level.
+
+\subsection{Scaling with a Finite Contrast Moment}
+\label{app:confirmatory-results}
+
+With $r=2$, the synchronized family is unchanged. The independent
+family sets $b=s_{\mathrm{tail}}^{p/2}$ and
+$\pi=(1-\alpha)^{2/(2-p/2)}s_{\mathrm{tail}}^{-p}$, within the
+same moment bounds. We use 1,000 replications in each of 72
+pilot-selected cells. The simultaneous bands bracket the
+crossings at tested budget endpoints.
+At PCS $0.90$, the synchronized and independent slope estimates
+are $1.856$ and $3.061$, with ranges $[0.732,2.787]$ and
+$[2.299,3.832]$. The ranges contain $2$ and $20/7$, respectively,
+and overlap. The same interval interpretation holds at PCS
+$0.95$. The supplement gives both sets of crossings.
+
+\subsection{Sampling Comparisons on Fixed Distributions}
+\label{app:same-dgp}
+
+Both comparisons fix $K=8$, $p=1.4$, $\alpha=0.95$, and
+$\Delta=0.03$. Each protocol uses the same empirical ES selector
+and $(K+1)n$ evaluations. Synchronized sampling draws joint losses.
+Independent sampling draws from the product of the same marginals.
+Sharing the reference stream across paired outcomes leaves it
+independent of all candidate streams within the product protocol.
+
+\paragraph{Remote-tail construction.}
+We use $P_4^{\mathrm{rem}}$ from Appendix~\ref{app:fixed-budget-lower},
+with $b=1$, $s_{\mathrm{tail}}=104.0080$, and $\pi=0.00150005$.
+A separate pilot fixes $n=1{,}024$. In 1,000 fresh replications,
+PCS rises from $0.134$ to $0.786$, a paired gain of
+$0.652$ (95\% bootstrap CI $[0.619,0.685]$).
+Synchronized selection succeeds exactly in the replications
+containing a remote observation; otherwise all candidates tie
+and the fixed tie rule misses the best.
+
+\paragraph{Overlapping residuals.}
+In the second construction, $L_0=H$ and $L_j=H+U_j$.
+The common loss $H$ is $Z$ outside the remote component and
+$s_{\mathrm{tail}}(4+Z)$ within it, where $Z$ is standard normal
+and the remote probability is $s_{\mathrm{tail}}^{-p}$.
+Conditional on the component, the residuals are independent of
+$Z$ and of one another. They are uniform on $[-1,1]$ except that
+the best candidate's remote residual has density
+$(1-u/2)/2$ on $[-1,1]$. One remote record yields posterior
+probability at most $0.3$ for any best-candidate hypothesis under
+a uniform prior, even with the component and residuals revealed.
+Setting $s_{\mathrm{tail}}\approx28.923$ gives the target gap.
+At $n=1{,}024$, the paired regret reduction in 1,000 replications
+is $0.00285$ (95\% bootstrap CI $[0.00180,0.00387]$).
+The intervals at $n=64$ and $256$ include zero. At the diagnostic
+budget $n=128$, 54 of the 358 synchronized replications containing
+one remote record select the best candidate.
+The supplementary results give the full budget curve and
+conditional PCS counts.
+
+\section{Estimator Comparisons and Robustness Checks}
+\label{app:baselines}
+
+\paragraph{Baseline comparisons.}
+We compare estimators in nine settings per protocol on the same
+replications and at the same budget. We fix $\lambda=2$ based
+on a separate exploratory grid, requiring at least 90\% population
+gap retention and minimizing the worst mean maximum error.
+The synchronized baselines use the same clipped RU score differences
+with the SySRs and covariance-adaptive elimination schedules
+\citep{lyu2026sysrs,saad2023covariance}. The independent baselines
+rank by empirical ES after clipping the losses, or by the median
+of blockwise empirical ES after winsorization
+\citep{kagrecha2020robust}.
+The supplement gives the grids and estimator settings.
+
+The synchronized PCS difference relative to SySRs--RU is $0.0004$
+(95\% CI $[-0.0015,0.0022]$), and relative to covariance--RU it
+is $0.0207$ ($[0.0130,0.0293]$).
+The independent estimator and truncated empirical CVaR select
+identically in the 2,700 replications. The independent estimator's
+PCS gain over blockwise median ES is $0.1063$
+($[0.0926,0.1204]$). These intervals use paired bootstrap
+resampling within settings, with equal weight across settings.
+
+\subsection{Clipping and Winsorization}
+\label{app:diagnostics}
+
+The scaling and baseline runs leave clipping and winsorization
+inactive. To test active winsorization, we use
+$L_j=C+\mu_j+U_j$, with a common Pareto factor of tail index $1.6$,
+independent uniform $[-1,1]$ residuals, and a shift $-\Delta$ for
+one uniformly selected best candidate.
+The comparison uses the same observations, folds, and fitted
+quantiles with and without truncation within each protocol.
+Across six independent settings, winsorization changes
+$0.0276\%$--$0.0310\%$ of losses and raises PCS by
+$0.0453$--$0.3213$. All six simultaneous intervals, based on
+the two discordant selection events, exclude zero.
+At $\Delta=0.6$ and $n=100{,}000$, PCS rises from $0.4000$
+to $0.7213$ and regret falls by $0.1928$
+(simultaneous 95\% interval $[0.1628,0.2213]$).
+Neither synchronized version clips a score, and both select
+correctly in every replicate. The supplement gives all settings,
+thresholds, and paired event counts.
+
+\section{SOA Medical Insurance Claims Case Study}
+\label{app:soa}
+
+We predict annual total paid charges from claimant features
+excluding identifiers, diagnoses, and components of the outcome.
+Seven histogram gradient boosting configurations
+\citep{pedregosa2011scikit} are trained on 1997 records, with the
+1997 median as a reference. Section~\ref{sec:evidence-soa} gives
+the absolute-error loss, prediction bounds, and contrast argument.
+The budget $n=8{,}192$ for the original with-replacement experiment
+is chosen on 1998 data before accessing the 1999 file.
+The 1,000 held-out replications draw shared loss rows or independent
+marginal samples uniformly with replacement from 1999.
+The resulting inferences are conditional on that empirical population
+of claimant-years. Pooling across insurers may introduce dependence.
+The 95\% intervals use 10,000 paired bootstrap resamples.
+
+Table~\ref{tab:soa-main} reports the primary outcomes.
+The population quantiles are used only to compute the paired RU
+variance ratios; the selector estimates quantiles from its own
+sample. The leading ES gap is $0.530$ dollars, and the other
+five gaps exceed one dollar. The supplement records model
+hyperparameters, the pilot rule, held-out summaries, and the
+individual ES and variance diagnostics.
+
+\section{Language Model Benchmarks}
+\label{app:llm-benchmarks}
+
+We select 28 eligible models before inspecting their likelihoods
+or scores, based on public weights, an official-provider flag, an
+instruction or chat interface, 7--9 billion parameters, and complete bfloat16
+item-level records for both tasks. The two references are the
+earliest released eligible models, with canonical name breaking
+ties. Each comparison ranks the other 27 models.
+The loss is
+$L_{i,j}=-s_{i,j,y_i}+\log\sum_c\exp(s_{i,j,c})$ for archived option
+log-likelihoods $s_{i,j,c}$ and correct option $y_i$.
+The full aligned loss matrix of each task defines the finite-population
+ES targets in Section~\ref{sec:evidence-llm}. The supplement records
+model revisions, prompting, and item alignment.
+
+The with-replacement design counts $28n$ draws, including the
+reference and repeated draws. Cached losses can serve repeated draws.
+At $n=2{,}048$, empirical ES selects correctly in $0.982$--$0.983$
+of synchronized ARC-Challenge replications and $0.881$--$0.887$
+of independent replications, across the two references.
+The gain is smaller on MMLU-Pro, especially with Mistral excluded.
+Replacing empirical ES with the symmetric two-fold estimator changes
+PCS by at most $0.005$ at this budget in each setting, with its
+quantile and contrast bounds set from the complete loss matrix.
+The supplement gives the full PCS curves and score diagnostics.
+Appendix~\ref{app:evaluation-costs} gives the without-replacement design.
+
+\section{Sampling without Replacement and Additional Evaluations}
+\label{app:evaluation-costs}
+
+The medical and benchmark comparisons use the same fixed loss matrices
+and $0.95$ ES targets as Appendices~\ref{app:soa} and
+\ref{app:llm-benchmarks}. The full matrix provides the regret benchmark.
+Every setting uses 1,000 replications. Regret intervals are pointwise
+95\% percentile-bootstrap intervals from 2,000 resamples of paired
+replications; success probabilities use Wilson intervals.
+
+\subsection{Sampling without Replacement}
+
+For each candidate, draw $n$ inputs uniformly without replacement.
+Synchronized sampling shares the input set. Independent sampling draws
+separate sets, which may overlap. Empirical ES ranks the candidates
+using fractional tail weights at the boundary and a fixed tie rule.
+The cost is $Kn$ distinct candidate--input evaluations.
+
+The paired 95\% intervals for the regret reductions in
+Sections~\ref{sec:evidence-soa} and~\ref{sec:evidence-llm} are
+$[3.812,4.481]$ dollars for medical claims, and
+$[0.31189,0.41451]$ and $[0.35788,0.46055]$ nats on ARC-Challenge
+with Mistral and OpenOrca excluded, respectively.
+The corresponding MMLU-Pro intervals are $[-0.00292,0.00365]$
+and $[0.00396,0.01346]$ nats.
+For the medical tolerance comparison, success means
+$\rho_{\widehat j}-\rho_\star\le1$ dollar.
+The supplement's \texttt{evaluation\_without\_replacement.csv} gives
+the full budget and tolerance grids.
+
+\subsection{Additional Evaluations on Existing Records}
+
+All procedures start from the same independent samples of $n_0$
+records per candidate, using separate replications from the
+preceding comparison. A candidate evaluation costs one unit and a
+reference evaluation costs $c_{\mathrm{ref}}$ units. Additional
+cost counts only missing candidate--input pairs or distinct new reference
+inputs. Within a cap, additional independent samples are allocated
+equally over candidates. Common-input sampling uses the longest
+affordable prefix of a new random input order, reusing any initial
+losses on those inputs.
+
+For reference evaluation, let $\mathcal I_j^{(m)}$ be the first
+$m$ inputs in candidate $j$'s initial sample. We choose the largest
+$m\le n_0$ whose cost $c_{\mathrm{ref}}
+\lvert\bigcup_j\mathcal I_j^{(m)}\rvert$ fits the cap.
+The selector subtracts the reference empirical ES from the
+candidate empirical ES on each of these prefixes.
+The common-input and reference procedures rank using only their
+selected inputs and fall back to the initial ranking if the cap
+cannot support any such comparison.
+At unit reference cost and cap $Kn_0$, reference evaluation relative
+to adding independent samples reduces mean medical regret by
+$2.270$ dollars (paired 95\% CI $[1.920,2.617]$), but raises
+MMLU-Pro regret with Mistral excluded by $0.01512$ nats
+($[0.01074,0.01967]$). The supplement gives actual costs and
+results across caps, cost ratios, and initial sample sizes.
+
+\begin{samepage}
+\paragraph{Complete reference evaluation.}
+For a post-hoc diagnosis, let $X_j$ be the estimation error for
+candidate $j$'s ES gap to the population best. Let $Y_j$ be the
+reference ES estimate on $j$'s inputs minus that on the best
+candidate's inputs. With equal sample sizes $\E Y_j=0$, and
+\begin{equation}
+  \E[(X_j-Y_j)^2]-\E[X_j^2]
+     =\E[Y_j^2]-2\E[X_jY_j].
+  \label{eq:reference-gap-mse}
+\end{equation}
+\end{samepage}
+For the closest competitor, the adjusted-to-unadjusted gap MSE
+ratios on MMLU-Pro are $1.287$ and $1.871$ with Mistral and OpenOrca
+excluded, respectively. At fixed population quantiles the gap
+variance ratios are $1.325$ and $1.934$, so the deterioration
+persists when quantile estimation is removed. These ratios use the
+paired and marginal RU-score variances, with the common
+finite-population variance factor canceled. On medical claims and
+ARC-Challenge both ratios are below one. The supplement gives the
+competitor and ranking-transition diagnostics.
+
+\section{SPX Option-Hedging Case Study}
+\label{app:spx-hedging}
+
+\paragraph{Panel and losses.}
+We use OptionMetrics end-of-day quotes and deltas for European,
+PM-settled SPX calls and the corresponding index closes. At entry
+we require 20--40 calendar days to expiry, absolute log moneyness
+at most $0.02$, bid at least $0.10$ index points, relative spread
+at most 30\%, positive implied volatility, and delta in $(0,1]$.
+We choose the call closest to 30 days to expiry, breaking ties
+by absolute log moneyness, relative spread, and contract identifier,
+in that order. We retain the episode if both index closes and
+a valid next-session quote for the same contract are available.
+At exit the bid must be at least $0.05$ and the relative spread
+at most 50\%, with contract identifier, strike, and expiry unchanged.
+We use 1,258 episodes from 2013--2017 for development checks.
+The test panel contains 1,925 starting dates from January 2, 2018
+to August 28, 2025, with the last closing mark on August 29, 2025.
+
+All five rules hedge the same short call. With entry and exit
+midquotes $M_t,M_{t+1}$, index closes $S_t,S_{t+1}$, and entry delta
+$\delta_t$, the loss in basis points of initial index notional is
+\[
+ L_{t,j}=10^4\frac{M_{t+1}-M_t-a_j\delta_t(S_{t+1}-S_t)}{S_t},
+ \qquad a_j\in\{0.8,0.9,1.0,1.1,1.2\}.
+\]
+The baseline omits financing, dividends, and trading costs. The
+cost sensitivity values the call at the entry bid and exit ask
+and charges two basis points of hedge notional at each mark.
+
+\paragraph{Evaluation design.}
+Both protocols select by empirical $0.95$-ES with fractional tail
+weights and a fixed tie order. Shared dates are one uniform sample
+without replacement for all rules. Independent dates are sampled
+separately for each rule. Both designs use $5n$ loss records.
+Regret is the selected rule's full-panel ES minus the lowest
+full-panel ES. For $n\in\{100,200,400,800\}$ we use prefixes of
+the same permutations across budgets and share the $1.0$ rule's
+permutation between protocols. The main comparison uses 10,000
+paired repetitions, with seed $20261108$, and 2,000 paired bootstrap
+resamples for percentile intervals conditional on the panel.
+
+\paragraph{Diagnostics and sensitivity.}
+At the primary budget in Section~\ref{sec:evidence-spx}, the
+probability of correct selection rises from $0.4378$ to $0.6281$.
+The common call liability cancels in same-date raw loss differences.
+At full-panel quantiles, the variance of the paired RU-score
+difference for the best and runner-up rules is $0.099$ times the
+sum of their marginal score variances.
+The paired regret reduction is positive at all four budgets.
+At $n=400$, it remains positive in both time subsamples
+(2018--2021 and 2022--August 2025, with both marks in the subsample),
+with spreads at most 10\% at both marks, and with bid--ask and hedge
+costs. Each check uses 5,000 paired repetitions and recomputes the
+full-panel ES target for that setting. The reduction ranges from
+$1.203$ to $1.464$ bp across the 31 omissions of all episodes
+with either mark in a given quarter. Under the cost scenario it
+is $1.357$ bp (conditional 95\% interval $[1.250,1.464]$).
+
+\end{document}

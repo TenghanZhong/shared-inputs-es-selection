@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "development_dates": 1258,
+  "max_loss_contrast_identity_error_bps": 2.2382096176443156e-13,
+  "population_es_bps": [
+    23.60890112266804,
+    21.857276032867105,
+    25.273378202504958,
+    32.52947097213175,
+    40.86615606388918
+  ],
+  "full_population_draws_per_protocol": 1000,
+  "full_population_regret_bps": 0.0
+}
