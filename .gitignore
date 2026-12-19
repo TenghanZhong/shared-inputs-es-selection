@@ -9,5 +9,10 @@ __pycache__/
 *.out
 *.fls
 *.fdb_latexmk
-main.pdf
+/main.pdf
+/*.tex
+/*.bbl
+/*.bst
+/iclr*_conference.sty
+/figures/*.pdf
 recomputed_finite_gap/

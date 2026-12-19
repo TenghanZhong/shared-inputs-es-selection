@@ -1,32 +1,24 @@
 # Shared Inputs and Expected Shortfall Model Selection
 
-Companion materials for **When Shared Inputs Prevent Heavy Tails from Slowing Model Selection: A Minimax Separation**, accepted at ICLR 2027.
+Code and aggregate results for [**When Shared Inputs Prevent Heavy Tails from Slowing Model Selection: A Minimax Separation**](https://openreview.net/forum?id=X16MrjIOW8), accepted at ICLR 2027.
 
 Tenghan Zhong, University of Southern California.
 
 ## Contents
 
-- `main.tex`, `main.bbl`, conference style, and `figures/`: manuscript sources, including the SPX case study.
-- `experiments/finite_gap/`: population RU-score moment calculations, quadrature checks, ES-level sensitivity, and stored results.
-- `experiments/scaling_separation/`: the fixed budget plan, aggregate counts, and inference module used by the finite-gap calculation.
-- `experiments/spx_hedging/`: SPX panel construction, selection code, tests, aggregate results, and a budget-regret figure.
-- `figures/data/evaluation_without_replacement.csv`: archived medical and language-model finite-population results.
-- [Reproduction map](docs/reproduction_map.md): commands, coverage, and data requirements.
+- [Finite-gap diagnostics](experiments/finite_gap/) include population score moments, quadrature checks, and sensitivity to the expected shortfall (ES) level.
+- [Scaling inputs](experiments/scaling_separation/) include the fixed budget plan, aggregate counts, and inference module used by the finite-gap calculation.
+- [SPX hedge selection](experiments/spx_hedging/) includes panel construction, selection code, tests, aggregate results, and a budget-regret plot.
+- [Medical and language-model results](figures/data/evaluation_without_replacement.csv) summarize sampling without replacement.
 
-## Build the paper
-
-```text
-pdflatex main.tex
-pdflatex main.tex
-```
-
-The bibliography is supplied in `main.bbl`; BibTeX is not needed for this source bundle.
+See the [reproduction map](docs/reproduction_map.md) for data requirements and the scope of each check. Use separate Python environments for the two experiments because they require different NumPy versions.
 
 ## Reproduce the finite-gap diagnostic
 
-Install the dependencies in `experiments/scaling_separation/requirements.txt`, then run from the repository root:
+Run these commands from the repository root.
 
 ```text
+python -m pip install -r experiments/scaling_separation/requirements.txt
 python experiments/finite_gap/reproduce.py --output recomputed_finite_gap
 ```
 
@@ -34,12 +26,13 @@ This recomputes population moments and diagnostics from the saved scaling counts
 
 ## Check the SPX aggregate results
 
-Install the dependencies in `experiments/spx_hedging/requirements.txt`, then run:
+In the SPX environment, run these commands from the repository root.
 
 ```text
+python -m pip install -r experiments/spx_hedging/requirements.txt
 python experiments/spx_hedging/check_aggregates.py
 ```
 
 Rebuilding the SPX panel requires an authorized OptionMetrics data installation. Raw quotes, contract-level records, and the date-by-rule loss matrix are not redistributed here. The public files contain code, simulation choices, and aggregate results.
 
-This repository is a selected companion release, not a mirror of the complete review-stage supplement. The original submission is at https://openreview.net/forum?id=X16MrjIOW8.
+The [SPX instructions](experiments/spx_hedging/README.md) cover the unit tests and the steps for rebuilding the panel with licensed inputs.
