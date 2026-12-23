@@ -1,6 +1,6 @@
 # Shared Inputs and Expected Shortfall Model Selection
 
-Code and aggregate results for [**When Shared Inputs Prevent Heavy Tails from Slowing Model Selection: A Minimax Separation**](https://openreview.net/forum?id=X16MrjIOW8), accepted at ICLR 2027.
+Code and aggregate results for [**When Shared Inputs Prevent Heavy Tails from Slowing Model Selection: A Minimax Separation**](https://openreview.net/forum?id=X16MrjIOW8), accepted at ICLR 2027. The paper is available on [arXiv](https://arxiv.org/abs/2612.30107).
 
 Tenghan Zhong, University of Southern California.
 
@@ -36,3 +36,7 @@ python experiments/spx_hedging/check_aggregates.py
 Rebuilding the SPX panel requires an authorized OptionMetrics data installation. Raw quotes, contract-level records, and the date-by-rule loss matrix are not redistributed here. The public files contain code, simulation choices, and aggregate results.
 
 The [SPX instructions](experiments/spx_hedging/README.md) cover the unit tests and the steps for rebuilding the panel with licensed inputs.
+
+## License
+
+The contents of this repository are released under the [MIT License](LICENSE).
