@@ -4,6 +4,8 @@ Code and aggregate results for [**When Shared Inputs Prevent Heavy Tails from Sl
 
 Tenghan Zhong, University of Southern California.
 
+![Three-part overview. Loss differences between two models are stable on shared inputs and unstable on different inputs. As models get closer in tail risk, the evaluations needed grow faster with different inputs. At equal cost, shared inputs raise the chance of picking the best model from 14% to 83% on medical claims, 70% to 92% on ARC-Challenge, and 81% to 83% on MMLU-Pro.](figures/overview.gif)
+
 ## Contents
 
 - [Finite-gap diagnostics](experiments/finite_gap/) include population score moments, quadrature checks, and sensitivity to the expected shortfall (ES) level.
