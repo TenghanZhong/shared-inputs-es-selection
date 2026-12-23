@@ -4,14 +4,14 @@ Code and aggregate results for [**When Shared Inputs Prevent Heavy Tails from Sl
 
 Tenghan Zhong, University of Southern California.
 
-![Three-part overview. Loss differences between two models are stable on shared inputs and unstable on different inputs. As models get closer in tail risk, the evaluations needed grow faster with different inputs. At equal cost, shared inputs raise the chance of picking the best model from 14% to 83% on medical claims, 70% to 92% on ARC-Challenge, and 81% to 83% on MMLU-Pro.](figures/overview.gif)
+![At equal cost, sharing inputs raised the chance of selecting the model with the lowest Expected Shortfall from 14% to 83% on medical claims, 70% to 92% on ARC-Challenge, and 81% to 83% on MMLU-Pro.](figures/overview.gif)
 
 ## Contents
 
 - [Finite-gap diagnostics](experiments/finite_gap/) include population score moments, quadrature checks, and sensitivity to the expected shortfall (ES) level.
 - [Scaling inputs](experiments/scaling_separation/) include the fixed budget plan, aggregate counts, and inference module used by the finite-gap calculation.
 - [SPX hedge selection](experiments/spx_hedging/) includes panel construction, selection code, tests, aggregate results, and a budget-regret plot.
-- [Medical and language-model results](figures/data/evaluation_without_replacement.csv) summarize sampling without replacement.
+- [Medical and language-model results](figures/data/evaluation_without_replacement.csv) cover sampling without replacement. The medical claims example in the animation uses sampling with replacement ([Table 1](https://arxiv.org/pdf/2612.30107#page=8)).
 
 See the [reproduction map](docs/reproduction_map.md) for data requirements and the scope of each check. Use separate Python environments for the two experiments because they require different NumPy versions.
 

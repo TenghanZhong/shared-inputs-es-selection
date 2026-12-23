@@ -3,10 +3,10 @@
 This directory accompanies Appendix L.1 and Table 3. It uses the frozen
 mixture parameters and the saved main counts in the scaling experiment.
 
-From the supplement root, run the following command.
+Run from the repository root:
 
 ```text
-python experiments/finite_gap/reproduce.py --output ../recomputed_finite_gap
+python experiments/finite_gap/reproduce.py --output recomputed_finite_gap
 ```
 
 The population score moments use the normal positive-part formulas and
