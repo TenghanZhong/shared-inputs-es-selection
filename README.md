@@ -1,6 +1,6 @@
 # Shared Inputs and Expected Shortfall Model Selection
 
-Code and aggregate results for [**When Shared Inputs Prevent Heavy Tails from Slowing Model Selection: A Minimax Separation**](https://openreview.net/forum?id=X16MrjIOW8), accepted at ICLR 2027. The paper is available on [arXiv](https://arxiv.org/abs/2612.30107).
+Code and aggregate results for [**When Shared Inputs Prevent Heavy Tails from Slowing Model Selection: A Minimax Separation**](https://openreview.net/forum?id=X16MrjIOW8), accepted at ICLR 2027. The paper is available on [arXiv](https://arxiv.org/abs/2612.30107) and [Hugging Face](https://huggingface.co/papers/2612.30107).
 
 Tenghan Zhong, University of Southern California.
 
